@@ -2874,6 +2874,25 @@ class ZarrBase(CFEncodedBase):
         ON_WINDOWS,
         reason="Very flaky on Windows CI. Can re-enable assuming it starts consistently passing.",
     )
+    def test_shard_encoding_with_dask(self) -> None:
+        if has_zarr_v3 and zarr.config.config["default_zarr_format"] == 3:
+            data = xr.DataArray(
+                da.arange(4 * 4 * 6).reshape((4, 4, 6)).rechunk((1, 2, 3)),
+                dims=("x", "y", "z"),
+                name="var1",
+            ).to_dataset()
+            data["var1"].encoding.update(
+                {"chunks": (1, 2, 3), "shards": (2, 2, 3)}
+            )
+
+            with self.roundtrip(data) as actual:
+                assert_equal(data.compute(), actual.compute())
+
+    @requires_dask
+    @pytest.mark.skipif(
+        ON_WINDOWS,
+        reason="Very flaky on Windows CI. Can re-enable assuming it starts consistently passing.",
+    )
     def test_chunk_encoding_with_dask(self) -> None:
         # These datasets DO have dask chunks. Need to check for various
         # interactions between dask and zarr chunks
