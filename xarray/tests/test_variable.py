@@ -2779,6 +2779,31 @@ class TestAsCompatibleData(Generic[T_DuckArray]):
         assert_array_equal(expected_var, actual_var)
         assert actual_var.dtype == expected_var.dtype
 
+    @requires_dask
+    def test_masked_array_dask(self):
+        import dask.array as da
+
+        # No mask: should become a regular dask array
+        original: Any = da.from_array(np.ma.MaskedArray(np.arange(5)))
+        actual: Any = as_compatible_data(original)
+        assert_array_equal(np.arange(5), actual.compute())
+
+        # With mask (int): masked values filled with NaN, dtype promoted to float
+        original1: Any = da.ma.masked_invalid(
+            da.from_array(np.array([0.0, 1.0, np.nan, 3.0]))
+        )
+        actual1: Any = as_compatible_data(original1)
+        assert not isinstance(actual1.compute(), np.ma.MaskedArray)
+        assert_array_equal([0.0, 1.0, np.nan, 3.0], actual1.compute())
+
+        # With mask (float): masked values filled with NaN
+        original2: Any = da.ma.masked_array(
+            da.from_array(np.array([1.0, 2.0])), mask=[True, False]
+        )
+        actual2: Any = as_compatible_data(original2)
+        assert not isinstance(actual2.compute(), np.ma.MaskedArray)
+        assert_array_equal([np.nan, 2.0], actual2.compute())
+
     def test_datetime(self):
         expected = np.datetime64("2000-01-01")
         actual: Any = as_compatible_data(expected)

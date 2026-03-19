@@ -300,6 +300,14 @@ def as_compatible_data(
         else:
             data = np.asarray(data)
 
+    if is_duck_dask_array(data) and isinstance(
+        getattr(data, "_meta", None), np.ma.MaskedArray
+    ):
+        import dask.array as da
+
+        _dtype, fill_value = dtypes.maybe_promote(data.dtype)
+        data = da.ma.filled(data, fill_value)
+
     if isinstance(data, np.matrix):
         data = np.asarray(data)
 
