@@ -1825,14 +1825,14 @@ def test_encode_cf_timedelta_small_dtype_missing_value(use_dask) -> None:
 
 
 _DECODE_TIMEDELTA_VIA_UNITS_TESTS = {
-    "default": (True, None, np.dtype("timedelta64[ns]"), True),
+    "default": (True, None, np.dtype("int64"), False),
     "decode_timedelta=True": (True, True, np.dtype("timedelta64[ns]"), False),
     "decode_timedelta=False": (True, False, np.dtype("int64"), False),
     "inherit-time_unit-from-decode_times": (
         CFDatetimeCoder(time_unit="s"),
         None,
-        np.dtype("timedelta64[s]"),
-        True,
+        np.dtype("int64"),
+        False,
     ),
     "set-time_unit-via-CFTimedeltaCoder-decode_times=True": (
         True,
@@ -1867,22 +1867,10 @@ def test_decode_timedelta_via_units(
     attrs = {"units": "days"}
     var = Variable(["time"], timedeltas, encoding=attrs)
     encoded = Variable(["time"], np.array([0, 1, 2]), attrs=attrs)
-    if warns:
-        with pytest.warns(
-            FutureWarning,
-            match="xarray will not decode the variable 'foo' into a timedelta64 dtype",
-        ):
-            decoded = conventions.decode_cf_variable(
-                "foo",
-                encoded,
-                decode_times=decode_times,
-                decode_timedelta=decode_timedelta,
-            )
-    else:
-        decoded = conventions.decode_cf_variable(
-            "foo", encoded, decode_times=decode_times, decode_timedelta=decode_timedelta
-        )
-    if decode_timedelta is False:
+    decoded = conventions.decode_cf_variable(
+        "foo", encoded, decode_times=decode_times, decode_timedelta=decode_timedelta
+    )
+    if decode_timedelta is False or decode_timedelta is None:
         assert_equal(encoded, decoded)
     else:
         assert_equal(var, decoded)

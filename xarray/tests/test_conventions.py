@@ -681,13 +681,16 @@ def test_encode_cf_variable_with_vlen_dtype() -> None:
     assert coding.strings.check_vlen_dtype(encoded_v.data.dtype) is str
 
 
-def test_decode_cf_variables_decode_timedelta_warning() -> None:
+def test_decode_cf_variables_decode_timedelta_no_warning() -> None:
     v = Variable(["time"], [1, 2], attrs={"units": "seconds"})
     variables = {"a": v}
 
+    # No FutureWarning when decode_timedelta is not specified (defaults to None)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", "decode_timedelta", FutureWarning)
+        conventions.decode_cf_variables(variables, {})
+
+    # No FutureWarning when decode_timedelta is explicitly set
     with warnings.catch_warnings():
         warnings.filterwarnings("error", "decode_timedelta", FutureWarning)
         conventions.decode_cf_variables(variables, {}, decode_timedelta=True)
-
-    with pytest.warns(FutureWarning, match="decode_timedelta"):
-        conventions.decode_cf_variables(variables, {})

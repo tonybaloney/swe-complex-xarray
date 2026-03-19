@@ -18,6 +18,13 @@ New Features
 Breaking Changes
 ~~~~~~~~~~~~~~~~
 
+- ``decode_timedelta=None`` (the default) now only decodes timedeltas that were
+  encoded with a ``dtype`` attribute (i.e. those written by xarray). Previously
+  it would also decode variables whose ``units`` attribute looked timedelta-like
+  (e.g. ``"seconds"``), which emitted a ``FutureWarning``. To restore the old
+  behaviour pass ``decode_timedelta=True`` when opening a dataset.
+  (:issue:`11173`).
+
 
 Deprecations
 ~~~~~~~~~~~~
