@@ -2449,6 +2449,14 @@ class TestFacetGrid(PlotTestCase):
         assert 0 == len(find_possible_colorbars())
 
     @pytest.mark.slow
+    def test_facetgrid_imshow_with_positional_args(self) -> None:
+        d = DataArray(easy_array((10, 15, 4)), dims=["y", "x", "z"], name="foo")
+
+        g = d.plot.imshow("x", "y", col="z")
+
+        assert g is not None
+
+    @pytest.mark.slow
     def test_facetgrid_polar(self) -> None:
         # test if polar projection in FacetGrid does not raise an exception
         self.darray.plot.pcolormesh(
