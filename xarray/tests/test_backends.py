@@ -2870,6 +2870,34 @@ class ZarrBase(CFEncodedBase):
                     pass
 
     @requires_dask
+    def test_shard_encoding_with_dask(self) -> None:
+        """Shards spanning multiple dask chunks must not corrupt data.
+
+        Regression test for GH-11117: safe_chunks and align_chunks must
+        consider shard boundaries, not just chunk boundaries, since the
+        shard is the atomic write unit in zarr v3.
+        """
+        if has_zarr_v3 and zarr.config.config["default_zarr_format"] == 3:
+            import dask.array as da
+
+            arr = da.ones((100, 100), chunks=(10, 10))
+            ds = xr.Dataset({"var": xr.DataArray(arr, dims=["x", "y"])})
+            ds["var"].encoding.update(
+                {"chunks": (10, 10), "shards": (30, 30)}
+            )
+
+            # safe_chunks should reject unaligned dask chunks vs shards
+            with pytest.raises(ValueError, match="corrupted data"):
+                with self.roundtrip(ds):
+                    pass
+
+            # align_chunks should rechunk dask to align with shards
+            with self.roundtrip(
+                ds, save_kwargs={"align_chunks": True}
+            ) as actual:
+                assert_identical(ds.compute(), actual.compute())
+
+    @requires_dask
     @pytest.mark.skipif(
         ON_WINDOWS,
         reason="Very flaky on Windows CI. Can re-enable assuming it starts consistently passing.",

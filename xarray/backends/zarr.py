@@ -1240,14 +1240,18 @@ class ZarrStore(AbstractWritableDataStore):
                 zarr_format=3 if is_zarr_v3_format else 2,
             )
 
-            if self._align_chunks and isinstance(encoding["chunks"], tuple):
+            # When sharding is enabled, the shard is the atomic write unit,
+            # so parallel writes must align with shard boundaries.
+            write_unit_chunks = encoding.get("shards") or encoding["chunks"]
+
+            if self._align_chunks and isinstance(write_unit_chunks, tuple):
                 v = grid_rechunk(
                     v=v,
-                    enc_chunks=encoding["chunks"],
+                    enc_chunks=write_unit_chunks,
                     region=region,
                 )
 
-            if self._safe_chunks and isinstance(encoding["chunks"], tuple):
+            if self._safe_chunks and isinstance(write_unit_chunks, tuple):
                 # the hard case
                 # DESIGN CHOICE: do not allow multiple dask chunks on a single zarr chunk
                 # this avoids the need to get involved in zarr synchronization / locking
@@ -1260,7 +1264,7 @@ class ZarrStore(AbstractWritableDataStore):
                 shape = zarr_shape or v.shape
                 validate_grid_chunks_alignment(
                     nd_v_chunks=v.chunks,
-                    enc_chunks=encoding["chunks"],
+                    enc_chunks=write_unit_chunks,
                     region=region,
                     allow_partial_chunks=self._mode != "r+",
                     name=name,
