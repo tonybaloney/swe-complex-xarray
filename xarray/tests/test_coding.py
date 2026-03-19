@@ -147,3 +147,21 @@ def test_decode_signed_from_unsigned(bits) -> None:
     decoded = coder.decode(encoded)
     assert decoded.dtype == signed_dtype
     assert decoded.values == original_values
+
+
+def test_Numpy2StringDTypeCoder_preserves_encoding() -> None:
+    # Regression test for GH-11097: Zarr chunks ignored with StringDType
+    encoding = {
+        "chunks": (2, 2),
+        "preferred_chunks": {"x": 2, "y": 2},
+    }
+    original = xr.Variable(
+        ("x", "y"),
+        np.array([["a", "b"], ["c", "d"]], dtype="T"),
+        encoding=encoding,
+    )
+    coder = variables.Numpy2StringDTypeCoder()
+    decoded = coder.decode(original)
+    assert decoded.dtype == np.dtype(object)
+    assert decoded.encoding["preferred_chunks"] == {"x": 2, "y": 2}
+    assert decoded.encoding["chunks"] == (2, 2)
