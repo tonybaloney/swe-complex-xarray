@@ -32,7 +32,12 @@ index_variables = st.builds(
     data=npst.arrays(
         dtype=xrst.pandas_index_dtypes(),
         shape=npst.array_shapes(min_dims=1, max_dims=1),
-        elements=dict(allow_nan=False, allow_infinity=False, allow_subnormal=False),
+        elements=dict(
+            allow_nan=False,
+            allow_infinity=False,
+            allow_subnormal=False,
+            alphabet=st.characters(codec="utf-8"),
+        ),
         unique=True,
     ),
     dims=DIM_NAME,
