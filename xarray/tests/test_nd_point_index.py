@@ -39,9 +39,6 @@ def test_tree_index_init_errors() -> None:
     xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
     ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)})
 
-    with pytest.raises(ValueError, match="number of variables"):
-        ds.set_xindex("xx", NDPointIndex)
-
     ds2 = ds.assign_coords(yy=(("u", "v"), [[3.0, 3.0], [4.0, 4.0]]))
 
     with pytest.raises(ValueError, match="same dimensions"):
@@ -190,6 +187,49 @@ def test_tree_index_rename() -> None:
     expected = ds_renamed.sel(
         xx=xr.Variable(ds_renamed.xx.dims, [[1.1, 1.1, 1.1], [1.9, 1.9, 1.9]]),
         uu=xr.Variable(ds_renamed.uu.dims, [[3.1, 3.1, 3.1], [3.9, 3.9, 3.9]]),
+        method="nearest",
+    )
+    assert_identical(actual, expected)
+
+
+@requires_scipy
+def test_tree_index_1d_coords() -> None:
+    ds = xr.Dataset(
+        coords={
+            "x": ("points", np.linspace(0, 10, 20)),
+            "y": ("points", np.linspace(15, 8, 20)),
+        }
+    ).set_xindex(("x", "y"), NDPointIndex)
+
+    assert "x" in ds.xindexes
+    assert "y" in ds.xindexes
+    assert isinstance(ds.xindexes["x"], NDPointIndex)
+    assert ds.xindexes["x"] is ds.xindexes["y"]
+
+    # scalar labels
+    actual = ds.sel(x=0.0, y=15.0, method="nearest")
+    expected = xr.Dataset(coords={"x": 0.0, "y": 15.0})
+    assert_identical(actual, expected)
+
+    # Variable labels
+    actual = ds.sel(
+        x=xr.Variable("q", [0.0, 10.0]),
+        y=xr.Variable("q", [15.0, 8.0]),
+        method="nearest",
+    )
+    expected = xr.Dataset(
+        coords={
+            "x": ("q", [0.0, 10.0]),
+            "y": ("q", [15.0, 8.0]),
+        }
+    )
+    assert_identical(actual, expected)
+
+    # implicit dimension array-like labels (1D)
+    actual = ds.sel(x=[0.0, 10.0], y=[15.0, 8.0], method="nearest")
+    expected = ds.sel(
+        x=xr.Variable(("points",), [0.0, 10.0]),
+        y=xr.Variable(("points",), [15.0, 8.0]),
         method="nearest",
     )
     assert_identical(actual, expected)
