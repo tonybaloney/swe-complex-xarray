@@ -2246,6 +2246,32 @@ class TestDataset:
 
         assert_identical(mdata.sel(x={"one": "a", "two": 1}), mdata.sel(one="a", two=1))
 
+    def test_selection_multiindex_level_slice(self) -> None:
+        midx = pd.MultiIndex.from_product(
+            [["a", "b"], [1, 2, 3]], names=("foo", "bar")
+        )
+        midx_coords = Coordinates.from_pandas_multiindex(midx, "x")
+        ds = Dataset(data_vars={"var": ("x", range(6))}, coords=midx_coords)
+
+        # slice a single level
+        result = ds.sel(bar=slice(1, 2))
+        expected = ds.isel(x=[0, 1, 3, 4])
+        assert_identical(result, expected)
+
+        # mixed scalar + slice across levels
+        result = ds.sel(foo="a", bar=slice(2, 3))
+        expected = ds.sel(foo="a").sel(bar=slice(2, 3))
+        assert_identical(result, expected)
+
+        # all levels as slices
+        result = ds.sel(foo=slice("a", "a"), bar=slice(1, 2))
+        expected = ds.isel(x=[0, 1])
+        assert_identical(result, expected)
+
+        # slice that selects nothing should raise KeyError
+        with pytest.raises(KeyError):
+            ds.sel(bar=slice(10, 20))
+
     def test_broadcast_like(self) -> None:
         original1 = DataArray(
             np.random.randn(5), [("x", range(5))], name="a"

@@ -1316,7 +1316,24 @@ class PandasMultiIndex(PandasIndex):
                 indexer, new_index = self.index.get_loc_level(
                     tuple(label_values.values()), level=tuple(label_values.keys())
                 )
-                scalar_coord_values.update(label_values)
+
+                if has_slice:
+                    # get_loc_level drops sliced levels from new_index,
+                    # but they should be preserved. Reconstruct by
+                    # applying the indexer to the original index, then
+                    # only drop levels with scalar (non-slice) selections.
+                    new_index = self.index[indexer]
+                    scalar_labels = {
+                        k: v
+                        for k, v in label_values.items()
+                        if not isinstance(v, slice)
+                    }
+                    if scalar_labels:
+                        new_index = new_index.droplevel(list(scalar_labels.keys()))
+                    scalar_coord_values.update(scalar_labels)
+                else:
+                    scalar_coord_values.update(label_values)
+
                 # GH2619. Raise a KeyError if nothing is chosen
                 if indexer.dtype.kind == "b" and indexer.sum() == 0:  # type: ignore[union-attr]
                     raise KeyError(f"{labels} not found")
