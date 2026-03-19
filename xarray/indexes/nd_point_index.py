@@ -264,7 +264,7 @@ class NDPointIndex(Index, Generic[T_TreeAdapter]):
 
         var0 = next(iter(variables.values()))
 
-        if len(variables) != len(var0.dims):
+        if len(var0.dims) > 1 and len(variables) != len(var0.dims):
             raise ValueError(
                 f"the number of variables {len(variables)} doesn't match "
                 f"the number of dimensions {len(var0.dims)}"

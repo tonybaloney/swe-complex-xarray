@@ -123,6 +123,24 @@ def test_tree_index_sel() -> None:
 
 
 @requires_scipy
+def test_tree_index_sel_1d() -> None:
+    ds = xr.Dataset(
+        coords={"x": ("points", [0.0, 1.0, 2.0]), "y": ("points", [10.0, 11.0, 12.0])}
+    ).set_xindex(("x", "y"), NDPointIndex)
+
+    assert "x" in ds.xindexes
+    assert ds.xindexes["x"] is ds.xindexes["y"]
+    assert_identical(
+        ds.sel(
+            x=xr.Variable("samples", [0.1, 1.8]),
+            y=xr.Variable("samples", [10.2, 11.6]),
+            method="nearest",
+        ),
+        xr.Dataset(coords={"x": ("samples", [0.0, 2.0]), "y": ("samples", [10.0, 12.0])}),
+    )
+
+
+@requires_scipy
 def test_tree_index_sel_errors() -> None:
     xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
     ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)}).set_xindex(
