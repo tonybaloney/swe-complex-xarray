@@ -2109,6 +2109,16 @@ class TestImshow(Common2dMixin, PlotTestCase):
             assert plt.xlim()[0] < 0
             assert plt.ylim()[0] < 0
 
+    def test_positional_args_with_facetgrid(self) -> None:
+        # Regression test for GH#11111: positional args caused 'msg' to leak
+        # into locals() and be passed as a keyword argument to matplotlib.
+        da = DataArray(
+            easy_array((4, 3, 2)),
+            dims=["time", "x", "y"],
+        )
+        with pytest.warns(DeprecationWarning, match="positional"):
+            da.plot.imshow("x", "y", col="time", col_wrap=2)
+
 
 class TestSurface(Common2dMixin, PlotTestCase):
     plotfunc = staticmethod(xplt.surface)
