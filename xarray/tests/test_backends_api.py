@@ -10,6 +10,7 @@ import pytest
 
 import xarray as xr
 from xarray.backends.writers import get_default_netcdf_write_engine
+from xarray.coding.times import CFDatetimeCoder, CFTimedeltaCoder
 from xarray.tests import (
     assert_identical,
     assert_no_warnings,
@@ -160,6 +161,25 @@ class PassThroughBackendEntrypoint(xr.backends.BackendEntrypoint):
         return dataset
 
 
+class DecoderTrackingBackendEntrypoint(xr.backends.BackendEntrypoint):
+    open_dataset_parameters = ("filename_or_obj", "drop_variables", "decode_times", "decode_timedelta")
+    open_kwargs = None
+
+    def open_dataset(
+        self,
+        dataset,
+        *,
+        drop_variables=None,
+        decode_times=None,
+        decode_timedelta=None,
+    ):
+        type(self).open_kwargs = {
+            "decode_times": decode_times,
+            "decode_timedelta": decode_timedelta,
+        }
+        return dataset
+
+
 def explicit_chunks(chunks, shape):
     """Return explicit chunks, expanding any integer member to a tuple of integers."""
     # Emulate `dask.array.core.normalize_chunks` but for simpler inputs.
@@ -174,6 +194,29 @@ def explicit_chunks(chunks, shape):
         )
         for chunk, size in zip(chunks, shape, strict=True)
     )
+
+
+def test_open_dataset_forward_default_decode_timedelta() -> None:
+    dataset = xr.Dataset({"a": ("x", [1, 2, 3])})
+
+    xr.open_dataset(dataset, engine=DecoderTrackingBackendEntrypoint, decode_times=True)
+
+    assert DecoderTrackingBackendEntrypoint.open_kwargs == {
+        "decode_times": True,
+        "decode_timedelta": True,
+    }
+
+
+def test_open_dataset_forward_default_decode_timedelta_coder() -> None:
+    dataset = xr.Dataset({"a": ("x", [1, 2, 3])})
+    coder = CFDatetimeCoder(time_unit="ms")
+
+    xr.open_dataset(dataset, engine=DecoderTrackingBackendEntrypoint, decode_times=coder)
+
+    assert DecoderTrackingBackendEntrypoint.open_kwargs == {
+        "decode_times": coder,
+        "decode_timedelta": CFTimedeltaCoder(time_unit="ms"),
+    }
 
 
 @requires_dask

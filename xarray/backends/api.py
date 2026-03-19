@@ -88,6 +88,18 @@ def _resolve_decoders_kwargs(decode_cf, open_backend_dataset_parameters, **decod
             decoders[d] = False
         if decoders[d] is None:
             decoders.pop(d)
+
+    if (
+        "decode_times" in decoders
+        and decoders.get("decode_timedelta") is None
+        and "decode_timedelta" in open_backend_dataset_parameters
+    ):
+        decode_times = decoders["decode_times"]
+        decoders["decode_timedelta"] = (
+            CFTimedeltaCoder(time_unit=decode_times.time_unit)
+            if isinstance(decode_times, CFDatetimeCoder)
+            else bool(decode_times)
+        )
     return decoders
 
 
