@@ -1296,15 +1296,21 @@ class PandasMultiIndex(PandasIndex):
         if all(lbl in self.index.names for lbl in labels):
             label_values = {}
             for k, v in labels.items():
-                label_array = normalize_label(v, dtype=self.level_coords_dtype[k])
-                try:
-                    label_values[k] = as_scalar(label_array)
-                except ValueError as err:
-                    # label should be an item not an array-like
-                    raise ValueError(
-                        "Vectorized selection is not "
-                        f"available along coordinate {k!r} (multi-index level)"
-                    ) from err
+                if isinstance(v, slice):
+                    # keep slices as-is (not scalar values)
+                    label_values[k] = v
+                else:
+                    label_array = normalize_label(
+                        v, dtype=self.level_coords_dtype[k]
+                    )
+                    try:
+                        label_values[k] = as_scalar(label_array)
+                    except ValueError as err:
+                        # label should be an item not an array-like
+                        raise ValueError(
+                            "Vectorized selection is not "
+                            f"available along coordinate {k!r} (multi-index level)"
+                        ) from err
 
             has_slice = any(isinstance(v, slice) for v in label_values.values())
 
@@ -1314,9 +1320,24 @@ class PandasMultiIndex(PandasIndex):
                 )
             else:
                 indexer, new_index = self.index.get_loc_level(
-                    tuple(label_values.values()), level=tuple(label_values.keys())
+                    tuple(label_values.values()),
+                    level=tuple(label_values.keys()),
+                    drop_level=not has_slice,
                 )
-                scalar_coord_values.update(label_values)
+                if has_slice:
+                    non_slice_labels = {
+                        k: v
+                        for k, v in label_values.items()
+                        if not isinstance(v, slice)
+                    }
+                    scalar_coord_values.update(non_slice_labels)
+                    # drop only scalar-selected levels from the result index
+                    if non_slice_labels and isinstance(new_index, pd.MultiIndex):
+                        new_index = new_index.droplevel(
+                            list(non_slice_labels.keys())
+                        )
+                else:
+                    scalar_coord_values.update(label_values)
                 # GH2619. Raise a KeyError if nothing is chosen
                 if indexer.dtype.kind == "b" and indexer.sum() == 0:  # type: ignore[union-attr]
                     raise KeyError(f"{labels} not found")

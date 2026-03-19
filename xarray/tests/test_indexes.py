@@ -509,6 +509,36 @@ class TestPandasMultiIndex:
         with pytest.raises(IndexError):
             index.sel({"x": (slice(None), 1, "no_level")})
 
+    def test_sel_level_slice(self) -> None:
+        index = PandasMultiIndex(
+            pd.MultiIndex.from_product(
+                [["a", "b"], [1, 2, 3]], names=("one", "two")
+            ),
+            "x",
+        )
+
+        # slice on a single level preserves the multi-index
+        actual = index.sel({"two": slice(1, 2)})
+        assert_array_equal(
+            actual.dim_indexers["x"], [True, True, False, True, True, False]
+        )
+        assert isinstance(actual.indexes, dict)
+        # the result should still have both levels
+        result_index_names = set()
+        for idx in actual.indexes.values():
+            if isinstance(idx, PandasMultiIndex):
+                result_index_names.update(idx.index.names)
+        assert "one" in result_index_names
+        assert "two" in result_index_names
+
+        # mixed scalar + slice selection
+        actual = index.sel({"one": "a", "two": slice(1, 2)})
+        assert_array_equal(
+            actual.dim_indexers["x"], [True, True, False, False, False, False]
+        )
+        # scalar level should be in variables as a scalar
+        assert actual.variables["one"].dims == ()
+
     def test_join(self):
         midx = pd.MultiIndex.from_product([["a", "aa"], [1, 2]], names=("one", "two"))
         level_coords_dtype = {"one": "=U2", "two": "i"}

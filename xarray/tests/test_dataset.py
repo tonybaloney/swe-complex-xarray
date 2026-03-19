@@ -2246,6 +2246,26 @@ class TestDataset:
 
         assert_identical(mdata.sel(x={"one": "a", "two": 1}), mdata.sel(one="a", two=1))
 
+    def test_selection_multiindex_level_slice(self) -> None:
+        midx = pd.MultiIndex.from_product(
+            [["a", "b"], [1, 2, 3]], names=("one", "two")
+        )
+        midx_coords = Coordinates.from_pandas_multiindex(midx, "x")
+        mdata = Dataset(data_vars={"var": ("x", range(6))}, coords=midx_coords)
+
+        # slice on a level should filter and preserve the multi-index
+        result = mdata.sel(two=slice(1, 2))
+        assert result.sizes["x"] == 4
+        assert "one" in result.coords
+        assert "two" in result.coords
+        assert_array_equal(result["var"].values, [0, 1, 3, 4])
+
+        # mixed scalar + slice on levels
+        result = mdata.sel(one="a", two=slice(1, 2))
+        assert "two" in result.dims
+        assert result.sizes["two"] == 2
+        assert_array_equal(result["var"].values, [0, 1])
+
     def test_broadcast_like(self) -> None:
         original1 = DataArray(
             np.random.randn(5), [("x", range(5))], name="a"
