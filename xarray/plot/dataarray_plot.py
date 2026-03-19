@@ -1504,8 +1504,9 @@ artist :
         # Handle facetgrids first
         if row or col:
             allargs = locals().copy()
-            del allargs["darray"]
-            del allargs["imshow_rgb"]
+            allargs.pop("darray")
+            allargs.pop("imshow_rgb")
+            allargs.pop("msg", None)
             allargs.update(allargs.pop("kwargs"))
             # Need the decorated plotting function
             allargs["plotfunc"] = globals()[plotfunc.__name__]

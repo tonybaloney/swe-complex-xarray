@@ -2449,6 +2449,16 @@ class TestFacetGrid(PlotTestCase):
         assert 0 == len(find_possible_colorbars())
 
     @pytest.mark.slow
+    def test_facetgrid_imshow_does_not_pass_internal_locals(self) -> None:
+        a = easy_array((10, 15, 4))
+        d = DataArray(a, dims=["y", "x", "z"], name="foo")
+
+        g = d.plot.imshow(x="x", y="y", col="z")
+
+        assert len(g.axs.flat) == 4
+        assert len(plt.gcf().findobj(mpl.image.AxesImage)) == 4
+
+    @pytest.mark.slow
     def test_facetgrid_polar(self) -> None:
         # test if polar projection in FacetGrid does not raise an exception
         self.darray.plot.pcolormesh(
