@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import numpy as np
 import pytest
 
@@ -181,3 +183,12 @@ def test_tree_index_rename() -> None:
         method="nearest",
     )
     assert_identical(actual, expected)
+
+
+def test_scipy_not_installed_error() -> None:
+    """Test that a clear error message is raised when scipy is not installed."""
+    from xarray.indexes.nd_point_index import ScipyKDTreeAdapter
+
+    with patch.dict("sys.modules", {"scipy": None, "scipy.spatial": None}):
+        with pytest.raises(ImportError, match="scipy is required to use NDPointIndex"):
+            ScipyKDTreeAdapter(np.array([[1.0, 2.0]]), options={})
