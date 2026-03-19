@@ -2997,13 +2997,15 @@ def test_multiple_groupers_mixed(use_flox: bool, shuffle: bool) -> None:
         actual = gb.sum()
     assert_identical(actual, expected)
 
-    # assert_identical(
-    #     b.groupby(['x', 'y']).apply(lambda x: x - x.mean()),
-    #     b - b.mean("z"),
-    # )
+    assert_identical(
+        b.groupby(("x", "y")).map(lambda x: x - x.mean()),
+        b - b.mean("z"),
+    )
 
-    # gb = square.groupby(x=UniqueGrouper(), y=UniqueGrouper())
-    # gb - gb.mean()
+    assert_identical(
+        square.groupby(("x", "y")).map(lambda x: x),
+        square,
+    )
 
     # ------
 

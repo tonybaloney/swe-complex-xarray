@@ -872,6 +872,8 @@ class GroupBy(Generic[T_Xarray]):
         if self._group_dim in applied_example.dims:
             coord = self.group1d
             positions = self.encoded.group_indices
+            if len(self.groupers) > 1:
+                positions = None
         else:
             coord = self.encoded.unique_coord
             positions = None
