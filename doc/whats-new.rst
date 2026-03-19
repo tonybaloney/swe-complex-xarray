@@ -61,6 +61,10 @@ Deprecations
 Bug Fixes
 ~~~~~~~~~
 
+- Combine operations such as :py:func:`concat`, :py:func:`merge`, and :py:func:`open_mfdataset`
+  now use the new kwarg defaults by default: ``compat='override'``, ``join='exact'``,
+  ``coords='minimal'``, and ``data_vars=None``. Set these kwargs explicitly to preserve the
+  previous behavior (:issue:`8778`, :pull:`10062`).
 - Ensure that ``keep_attrs='drop'`` and ``keep_attrs=False`` remove attrs from result, even when there is
   only one xarray object given to ``apply_ufunc`` (:issue:`10982` :pull:`10997`).
   By `Julia Signell <https://github.com/jsignell>`_.

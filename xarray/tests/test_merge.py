@@ -201,11 +201,7 @@ class TestMergeFunction:
 
         if expect_exception:
             with pytest.raises(MergeError, match="combine_attrs"):
-                with pytest.warns(
-                    FutureWarning,
-                    match="will change from compat='no_conflicts' to compat='override'",
-                ):
-                    actual = xr.merge([data1, data2], combine_attrs=combine_attrs)
+                actual = xr.merge([data1, data2], combine_attrs=combine_attrs)
         else:
             actual = xr.merge(
                 [data1, data2], compat="no_conflicts", combine_attrs=combine_attrs

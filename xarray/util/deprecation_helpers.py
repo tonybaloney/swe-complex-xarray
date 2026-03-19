@@ -188,9 +188,8 @@ class CombineKwargDefault:
     def warning_message(self, message: str, recommend_set_options: bool = True) -> str:
         if recommend_set_options:
             recommendation = (
-                " To opt in to new defaults and get rid of these warnings now "
-                "use `set_options(use_new_combine_kwarg_defaults=True) or "
-                f"set {self._name} explicitly."
+                f" To disable this warning, set `use_new_combine_kwarg_defaults=True` "
+                f"or set {self._name} explicitly."
             )
         else:
             recommendation = (
@@ -198,8 +197,8 @@ class CombineKwargDefault:
             )
 
         return (
-            f"In a future version of xarray the default value for {self._name} will "
-            f"change from {self._name}={self._old!r} to {self._name}={self._new!r}. "
+            f"The default value for {self._name} will change from {self._name}={self._old!r} "
+            f"to {self._name}={self._new!r}. "
             + message
             + recommendation
         )

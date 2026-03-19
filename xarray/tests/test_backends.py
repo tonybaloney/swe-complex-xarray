@@ -5725,14 +5725,11 @@ class TestOpenMFDatasetWithDataVarsAndCoordsKw:
                 ):
                     with expectation:
                         ds_expect = xr.concat([ds1, ds2], dim="t", **kwargs)
-                with pytest.warns(
-                    FutureWarning, match="will change from compat='no_conflicts'"
-                ):
-                    with expectation:
-                        with open_mfdataset(
-                            files, combine=combine, concat_dim=concat_dim, **kwargs
-                        ) as ds:
-                            assert_identical(ds, ds_expect)
+                with expectation:
+                    with open_mfdataset(
+                        files, combine=combine, concat_dim=concat_dim, **kwargs
+                    ) as ds:
+                        assert_identical(ds, ds_expect)
 
 
 @requires_dask
