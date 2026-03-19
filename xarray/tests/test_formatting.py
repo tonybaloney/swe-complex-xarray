@@ -925,6 +925,21 @@ Attributes: ({n_attr})"""
         assert actual == expected
 
 
+def test_coords_repr_grouping() -> None:
+    """Non-dimension coordinates should be grouped with their dimension coordinate."""
+    ds = xr.Dataset(
+        {"data": (("a", "b", "c"), np.random.rand(3, 3, 3))},
+        coords={"a": [0, 1, 2], "b": [0, 1, 2], "c": [3, 2, 1]},
+    )
+    ds = ds.assign_coords({"a_1": ("a", [5, 6, 7])})
+    ds = ds.assign_coords({"b_1": ("b", [5, 6, 7])})
+    ds = ds.assign_coords({"c_1": ("c", [5, 6, 7])})
+
+    summary = formatting.coords_repr(ds.coords).split("\n")
+    coord_names = [line.split("(")[0].strip().lstrip("* ") for line in summary if "(" in line]
+    assert coord_names == ["a", "a_1", "b", "b_1", "c", "c_1"]
+
+
 def test__mapping_repr_recursive() -> None:
     # GH:issue:7111
 
