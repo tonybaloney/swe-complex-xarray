@@ -54,6 +54,7 @@ from xarray.tests import (
     DuckArrayWrapper,
     InaccessibleArray,
     UnexpectedDataAccess,
+    TypeErroringArray,
     assert_allclose,
     assert_array_equal,
     assert_equal,
@@ -6989,6 +6990,15 @@ class TestDataset:
             expected = xr.Dataset({"bar": 4, "baz": np.nan})
             actual = ds1 + ds2
             assert_equal(actual, expected)
+
+    def test_binary_op_preserves_nonindex_coords_on_typeerror(self) -> None:
+        coord = TypeErroringArray([0, 1, 2])
+        left = xr.Dataset({"a": ("x", np.ones(3))}, coords={"foo": ("x", coord)})
+        right = xr.Dataset({"a": ("x", np.ones(3))}, coords={"foo": ("x", coord)})
+
+        result = left + right
+
+        assert_identical(result.coords["foo"], left.coords["foo"])
 
     @pytest.mark.parametrize(
         ["keep_attrs", "expected"],

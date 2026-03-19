@@ -1878,8 +1878,8 @@ class Variable(NamedArray, AbstractArray, VariableArithmetic):
             return self.dims == other.dims and (
                 self._data is other._data or equiv(self.data, other.data)
             )
-        except (TypeError, AttributeError):
-            return False
+        except (AttributeError, TypeError):
+            return None if equiv is duck_array_ops.array_equiv else False
 
     def broadcast_equals(self, other, equiv=duck_array_ops.array_equiv):
         """True if two Variables have the values after being broadcast against

@@ -336,7 +336,7 @@ def merge_collected(
                             ),
                             FutureWarning,
                         )
-                except MergeError:
+                except (MergeError, TypeError):
                     if compat != "minimal":
                         # we need more than "minimal" compatibility (for which
                         # we drop conflicting coordinates)

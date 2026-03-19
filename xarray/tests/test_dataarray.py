@@ -48,6 +48,7 @@ from xarray.tests import (
     assert_identical,
     assert_no_warnings,
     has_dask,
+    TypeErroringArray,
     has_dask_ge_2025_1_0,
     has_pyarrow,
     raise_if_dask_computes,
@@ -4419,6 +4420,15 @@ class TestDataArray:
         )
         expected = xr.DataArray([np.nan, 2, 4, np.nan], [(dim, [0, 1, 2, 3])])
         assert_equal(actual, expected)
+
+    def test_binary_op_preserves_nonindex_coords_on_typeerror(self) -> None:
+        coord = TypeErroringArray([0, 1, 2])
+        left = xr.DataArray(np.ones(3), dims=["x"], coords={"foo": ("x", coord)})
+        right = xr.DataArray(np.ones(3), dims=["x"], coords={"foo": ("x", coord)})
+
+        result = left + right
+
+        assert_identical(result.coords["foo"], left.coords["foo"])
 
     def test_combine_first(self) -> None:
         ar0 = DataArray([[0, 0], [0, 0]], [("x", ["a", "b"]), ("y", [-1, 0])])

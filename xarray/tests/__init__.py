@@ -70,6 +70,19 @@ def assert_writeable(ds):
     assert not readonly, readonly
 
 
+class TypeErroringArray:
+    def __init__(self, values):
+        self.values = np.asarray(values)
+
+    def __array__(self, dtype=None):
+        return np.asarray(self.values, dtype=dtype)
+
+    def __array_function__(self, func, types, args, kwargs):
+        if func is np.array_equal:
+            raise TypeError("symbolic comparison is not supported")
+        return NotImplemented
+
+
 def _importorskip(
     modname: str, minversion: str | None = None
 ) -> tuple[bool, pytest.MarkDecorator]:
