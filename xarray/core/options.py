@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from matplotlib.colors import Colormap
 
     Options = Literal[
+        "arithmetic_compat",
         "arithmetic_join",
         "chunk_manager",
         "cmap_divergent",
@@ -40,6 +41,14 @@ if TYPE_CHECKING:
 
     class T_Options(TypedDict):
         arithmetic_broadcast: bool
+        arithmetic_compat: Literal[
+            "identical",
+            "equals",
+            "broadcast_equals",
+            "no_conflicts",
+            "override",
+            "minimal",
+        ]
         arithmetic_join: Literal["inner", "outer", "left", "right", "exact"]
         chunk_manager: str
         cmap_divergent: str | Colormap
@@ -70,6 +79,7 @@ if TYPE_CHECKING:
 
 OPTIONS: T_Options = {
     "arithmetic_broadcast": True,
+    "arithmetic_compat": "minimal",
     "arithmetic_join": "inner",
     "chunk_manager": "dask",
     "cmap_divergent": "RdBu_r",
@@ -99,6 +109,9 @@ OPTIONS: T_Options = {
 }
 
 _JOIN_OPTIONS = frozenset(["inner", "outer", "left", "right", "exact"])
+_COMPAT_OPTIONS = frozenset(
+    ["identical", "equals", "broadcast_equals", "no_conflicts", "override", "minimal"]
+)
 _DISPLAY_OPTIONS = frozenset(["text", "html"])
 _NETCDF_ENGINES = frozenset(["netcdf4", "h5netcdf", "scipy"])
 
@@ -109,6 +122,7 @@ def _positive_integer(value: Any) -> bool:
 
 _VALIDATORS = {
     "arithmetic_broadcast": lambda value: isinstance(value, bool),
+    "arithmetic_compat": _COMPAT_OPTIONS.__contains__,
     "arithmetic_join": _JOIN_OPTIONS.__contains__,
     "display_max_children": _positive_integer,
     "display_max_rows": _positive_integer,
@@ -178,6 +192,19 @@ class set_options:
 
     Parameters
     ----------
+    arithmetic_compat : {"minimal", "override", "equals", "broadcast_equals", \
+                        "no_conflicts", "identical"}, default: "minimal"
+        Compatibility check mode for non-index coordinates in binary operations:
+
+        - "minimal": check for broadcast equality between non-index coordinates
+          and silently drop conflicting ones.
+        - "override": skip compatibility checks; take the first coordinate value
+          without comparison. Useful for symbolic arrays (e.g. jax tracers)
+          that don't support concrete equality comparisons.
+        - "equals": require exact equality, raise on conflict.
+        - "broadcast_equals": require equality after broadcasting, raise on conflict.
+        - "no_conflicts": combine where possible, raise on conflict.
+        - "identical": require both equal values and attributes.
     arithmetic_join : {"inner", "outer", "left", "right", "exact"}, default: "inner"
         DataArray/Dataset alignment in binary operations:
 
@@ -318,7 +345,9 @@ class set_options:
                     f"argument name {k!r} is not in the set of valid options {set(OPTIONS)!r}"
                 )
             if k in _VALIDATORS and not _VALIDATORS[k](v):
-                if k == "arithmetic_join":
+                if k == "arithmetic_compat":
+                    expected = f"Expected one of {_COMPAT_OPTIONS!r}"
+                elif k == "arithmetic_join":
                     expected = f"Expected one of {_JOIN_OPTIONS!r}"
                 elif k == "display_style":
                     expected = f"Expected one of {_DISPLAY_OPTIONS!r}"

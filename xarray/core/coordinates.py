@@ -502,17 +502,23 @@ class Coordinates(AbstractCoordinates):
 
     def _merge_raw(self, other, reflexive):
         """For use with binary arithmetic."""
+        from xarray.core.options import OPTIONS
+
         if other is None:
             variables = dict(self.variables)
             indexes = dict(self.xindexes)
         else:
             coord_list = [self, other] if not reflexive else [other, self]
-            variables, indexes = merge_coordinates_without_align(coord_list)
+            variables, indexes = merge_coordinates_without_align(
+                coord_list, compat=OPTIONS["arithmetic_compat"]
+            )
         return variables, indexes
 
     @contextmanager
     def _merge_inplace(self, other):
         """For use with in-place binary arithmetic."""
+        from xarray.core.options import OPTIONS
+
         if other is None:
             yield
         else:
@@ -524,12 +530,17 @@ class Coordinates(AbstractCoordinates):
                 if k not in self.xindexes
             }
             variables, indexes = merge_coordinates_without_align(
-                [self, other], prioritized
+                [self, other], prioritized,
+                compat=OPTIONS["arithmetic_compat"],
             )
             yield
             self._update_coords(variables, indexes)
 
-    def merge(self, other: Mapping[Any, Any] | None) -> Dataset:
+    def merge(
+        self,
+        other: Mapping[Any, Any] | None,
+        compat: str = "minimal",
+    ) -> Dataset:
         """Merge two sets of coordinates to create a new Dataset
 
         The method implements the logic used for joining coordinates in the
@@ -546,6 +557,8 @@ class Coordinates(AbstractCoordinates):
         other : dict-like, optional
             A :py:class:`Coordinates` object or any mapping that can be turned
             into coordinates.
+        compat : str, default: "minimal"
+            Compatibility check mode for non-index coordinates.
 
         Returns
         -------
@@ -560,7 +573,9 @@ class Coordinates(AbstractCoordinates):
         if not isinstance(other, Coordinates):
             other = Dataset(coords=other).coords
 
-        coords, indexes = merge_coordinates_without_align([self, other])
+        coords, indexes = merge_coordinates_without_align(
+            [self, other], compat=compat
+        )
         coord_names = set(coords)
         return Dataset._construct_direct(
             variables=coords, coord_names=coord_names, indexes=indexes

@@ -4420,6 +4420,42 @@ class TestDataArray:
         expected = xr.DataArray([np.nan, 2, 4, np.nan], [(dim, [0, 1, 2, 3])])
         assert_equal(actual, expected)
 
+    def test_binary_op_compat_override(self) -> None:
+        # Non-index coords with different values should be dropped by default
+        a = xr.DataArray(
+            np.ones(3), dims=["x"], coords={"foo": ("x", np.arange(3))}
+        )
+        b = xr.DataArray(
+            np.ones(3), dims=["x"], coords={"foo": ("x", np.arange(3) + 10)}
+        )
+        result = a + b
+        assert "foo" not in result.coords
+
+        # With arithmetic_compat='override', conflicting coords are kept (first)
+        with xr.set_options(arithmetic_compat="override"):
+            result = a + b
+            assert "foo" in result.coords
+            assert_array_equal(result.coords["foo"].values, np.arange(3))
+
+    def test_binary_op_compat_override_TypeError(self) -> None:
+        # Simulate symbolic array (e.g. JAX tracer) that raises TypeError on comparison
+        class SymbolicArray(np.ndarray):
+            def __eq__(self, other):
+                raise TypeError("Symbolic comparison not allowed")
+
+        arr = np.arange(3).view(SymbolicArray)
+        a = xr.DataArray(np.ones(3), dims=["x"], coords={"foo": ("x", arr)})
+        b = xr.DataArray(np.ones(3), dims=["x"], coords={"foo": ("x", arr)})
+
+        # Default: coord is dropped due to TypeError in comparison
+        result = a + b
+        assert "foo" not in result.coords
+
+        # Override: coord preserved without comparison
+        with xr.set_options(arithmetic_compat="override"):
+            result = a + b
+            assert "foo" in result.coords
+
     def test_combine_first(self) -> None:
         ar0 = DataArray([[0, 0], [0, 0]], [("x", ["a", "b"]), ("y", [-1, 0])])
         ar1 = DataArray([[1, 1], [1, 1]], [("x", ["b", "c"]), ("y", [0, 1])])

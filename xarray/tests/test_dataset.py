@@ -6990,6 +6990,23 @@ class TestDataset:
             actual = ds1 + ds2
             assert_equal(actual, expected)
 
+    def test_binary_op_compat_override(self) -> None:
+        # Non-index coords with different values should be dropped by default
+        a = xr.Dataset(
+            {"var": ("x", np.ones(3))}, coords={"foo": ("x", np.arange(3))}
+        )
+        b = xr.Dataset(
+            {"var": ("x", np.ones(3))}, coords={"foo": ("x", np.arange(3) + 10)}
+        )
+        result = a + b
+        assert "foo" not in result.coords
+
+        # With arithmetic_compat='override', conflicting coords are kept (first)
+        with xr.set_options(arithmetic_compat="override"):
+            result = a + b
+            assert "foo" in result.coords
+            assert_array_equal(result.coords["foo"].values, np.arange(3))
+
     @pytest.mark.parametrize(
         ["keep_attrs", "expected"],
         (

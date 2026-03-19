@@ -25,6 +25,13 @@ def test_display_width() -> None:
         xarray.set_options(display_width=3.5)
 
 
+def test_arithmetic_compat() -> None:
+    with pytest.raises(ValueError):
+        xarray.set_options(arithmetic_compat="invalid")
+    with xarray.set_options(arithmetic_compat="override"):
+        assert OPTIONS["arithmetic_compat"] == "override"
+
+
 def test_arithmetic_join() -> None:
     with pytest.raises(ValueError):
         xarray.set_options(arithmetic_join="invalid")
