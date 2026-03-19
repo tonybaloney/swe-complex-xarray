@@ -2606,6 +2606,29 @@ class TestNetCDF4ViaDaskData(TestNetCDF4Data):
                 with create_tmp_file() as tmp_file_chunked:
                     chunked.to_netcdf(tmp_file_chunked)
 
+    def test_roundtrip_masked_dask_array(self) -> None:
+        original = xr.DataArray(
+            da.stack(
+                [da.from_array(np.array([[np.nan, np.nan], [np.nan, 2.0]], dtype="float32"))]
+                * 10,
+                axis=0,
+            ),
+            dims=("time", "lat", "lon"),
+            name="mydata",
+        ).to_dataset()
+        masked = xr.apply_ufunc(da.ma.masked_invalid, original, dask="allowed")
+        expected = xr.Dataset(
+            {
+                "mydata": (
+                    ("lat", "lon"),
+                    np.array([[np.nan, np.nan], [np.nan, 2.0]], dtype="float32"),
+                )
+            }
+        )
+
+        with self.roundtrip(masked.mean("time")) as actual:
+            assert_identical(actual.compute(), expected)
+
 
 @requires_zarr
 @pytest.mark.usefixtures("default_zarr_format")

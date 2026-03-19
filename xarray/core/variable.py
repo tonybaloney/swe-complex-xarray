@@ -273,6 +273,17 @@ def as_compatible_data(
     if isinstance(data, NON_NUMPY_SUPPORTED_ARRAY_TYPES):
         return convert_non_numpy_type(data)
 
+    if is_duck_dask_array(data) and module_available("dask.array.ma"):
+        import dask.array.ma as dask_ma
+
+        if isinstance(data, dask_ma.MaskedArray):
+            mask = duck_array_ops.asarray(data.mask)
+            if mask.any():
+                _dtype, fill_value = dtypes.maybe_promote(data.dtype)
+                data = duck_array_ops.where_method(data, ~mask, fill_value)
+            else:
+                data = np.asarray(data)
+
     if isinstance(data, tuple):
         data = utils.to_0d_object_array(data)
 
