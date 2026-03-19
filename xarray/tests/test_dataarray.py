@@ -4510,6 +4510,20 @@ class TestDataArray:
         actual = da.sortby(dax_short)
         assert_equal(actual, expected)
 
+        # test descending order sort with nans
+        da_nans = DataArray(
+            [3, np.nan, 4, 2, np.nan],
+            dims="x",
+            coords={"label": ("x", ["a", "b", "c", "d", "e"]), "x": [0, 1, 2, 3, 4]},
+        )
+        expected = DataArray(
+            [4, 3, 2, np.nan, np.nan],
+            dims="x",
+            coords={"label": ("x", ["c", "a", "d", "b", "e"]), "x": [2, 0, 3, 1, 4]},
+        )
+        actual = da_nans.sortby(da_nans, ascending=False)
+        assert_equal(actual, expected)
+
         # test multi-dim sort by 1D dataarray values
         expected = sorted2d
         dax = DataArray([100, 99, 98], [("x", ["c", "b", "a"])])

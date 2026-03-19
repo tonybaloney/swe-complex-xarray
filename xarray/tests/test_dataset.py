@@ -7175,6 +7175,30 @@ class TestDataset:
         actual = ds.sortby(dax_short)
         assert_equal(actual, expected)
 
+        # test descending order sort with nans
+        ds_nans = Dataset(
+            {
+                "A": DataArray(
+                    [3, np.nan, 4, 2, np.nan],
+                    dims="x",
+                    coords={"label": ("x", ["a", "b", "c", "d", "e"]), "x": [0, 1, 2, 3, 4]},
+                ),
+                "B": DataArray([0, 1, 2, 3, 4], dims="x"),
+            }
+        )
+        expected = Dataset(
+            {
+                "A": DataArray(
+                    [4, 3, 2, np.nan, np.nan],
+                    dims="x",
+                    coords={"label": ("x", ["c", "a", "d", "b", "e"]), "x": [2, 0, 3, 1, 4]},
+                ),
+                "B": DataArray([2, 0, 3, 1, 4], dims="x"),
+            }
+        )
+        actual = ds_nans.sortby(ds_nans["A"], ascending=False)
+        assert_equal(actual, expected)
+
         # test 1-D lexsort
         # dax0 is sorted first to give indices of [1, 2, 0]
         # and then dax1 would be used to move index 2 ahead of 1

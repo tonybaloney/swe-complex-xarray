@@ -8129,8 +8129,20 @@ class Dataset(
 
         indices = {}
         for key, arrays in vars_by_dim.items():
-            order = np.lexsort(tuple(reversed(arrays)))
-            indices[key] = order if ascending else order[::-1]
+            if ascending:
+                order = np.lexsort(tuple(reversed(arrays)))
+            else:
+                order = np.lexsort(
+                    tuple(
+                        reversed(
+                            [
+                                np.logical_or.reduce([pd.isnull(array) for array in arrays]),
+                                *(-array.fillna(np.inf) for array in arrays),
+                            ]
+                        )
+                    )
+                )
+            indices[key] = order
         return aligned_self.isel(indices)
 
     def quantile(
