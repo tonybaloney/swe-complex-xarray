@@ -160,6 +160,16 @@ class PassThroughBackendEntrypoint(xr.backends.BackendEntrypoint):
         return dataset
 
 
+def test_open_dataset_sets_default_decode_timedelta_for_unsupported_backend() -> None:
+    decoders = xr.backends.api._resolve_decoders_kwargs(
+        None,
+        open_backend_dataset_parameters=(),
+        decode_timedelta=None,
+    )
+
+    assert decoders == {"decode_timedelta": False}
+
+
 def explicit_chunks(chunks, shape):
     """Return explicit chunks, expanding any integer member to a tuple of integers."""
     # Emulate `dask.array.core.normalize_chunks` but for simpler inputs.

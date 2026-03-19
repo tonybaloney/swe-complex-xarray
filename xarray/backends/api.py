@@ -83,11 +83,12 @@ DATAARRAY_VARIABLE = "__xarray_dataarray_variable__"
 
 
 def _resolve_decoders_kwargs(decode_cf, open_backend_dataset_parameters, **decoders):
+    open_backend_dataset_parameters = open_backend_dataset_parameters or ()
     for d in list(decoders):
         if decode_cf is False and d in open_backend_dataset_parameters:
             decoders[d] = False
-        if decoders[d] is None:
-            decoders.pop(d)
+        elif decoders[d] is None:
+            decoders[d] = False if d == "decode_timedelta" else decoders.pop(d)
     return decoders
 
 
