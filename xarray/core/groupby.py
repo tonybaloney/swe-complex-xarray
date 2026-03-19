@@ -177,7 +177,10 @@ def _inverse_permutation_indices(positions, N: int | None = None) -> np.ndarray 
             return None
         positions = [np.arange(sl.start, sl.stop, sl.step) for sl in positions]
 
-    newpositions = nputils.inverse_permutation(np.concatenate(positions), N)
+    indices = np.concatenate(positions)
+    if indices.dtype.kind == "f":
+        indices = indices.astype(np.intp)
+    newpositions = nputils.inverse_permutation(indices, N)
     return newpositions[newpositions != -1]
 
 
@@ -989,6 +992,7 @@ class GroupBy(Generic[T_Xarray]):
             index = combined._indexes.get(grouper.name, None)
             if (has_missing_groups and index is not None) or (
                 len(self.groupers) > 1
+                and index is not None
                 and not isinstance(grouper.full_index, pd.RangeIndex)
                 and not index.index.equals(grouper.full_index)
             ):

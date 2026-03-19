@@ -119,6 +119,20 @@ def test_multi_index_groupby_map(dataset) -> None:
     assert_equal(expected, actual)
 
 
+def test_multi_variable_groupby_map() -> None:
+    # regression test for GH11005
+    d = DataArray(
+        [[0, 1], [2, 3]],
+        coords={
+            "lon": (["ny", "nx"], [[30, 40], [40, 50]]),
+            "lat": (["ny", "nx"], [[10, 10], [20, 20]]),
+        },
+        dims=["ny", "nx"],
+    )
+    result = d.groupby(("lon", "lat")).map(lambda x: x)
+    assert_equal(result, d)
+
+
 @pytest.mark.parametrize("grouper", [dict(group="x"), dict(x=UniqueGrouper())])
 def test_reduce_numeric_only(dataset, grouper: dict) -> None:
     gb = dataset.groupby(**grouper)
