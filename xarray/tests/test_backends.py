@@ -3611,6 +3611,22 @@ class ZarrBase(CFEncodedBase):
                     assert auto.chunks == {"x": (10,)}
                     assert auto.chunks != default.chunks
 
+    @requires_dask
+    @pytest.mark.skipif(not has_numpy_2, reason="requires NumPy 2")
+    def test_open_zarr_string_dtype_preserves_chunks(self) -> None:
+        data = np.array(
+            [["a", "b", "c", "d"], ["e", "f", "g", "h"], ["i", "j", "k", "l"], ["m", "n", "o", "p"]],
+            dtype="T",
+        )
+
+        with self.create_zarr_target() as store:
+            zarr.open_group(store=store, mode="w", **self.version_kwargs).create_array(
+                name="a", data=data, chunks=(2, 2), dimension_names=["x", "y"]
+            )
+
+            with xr.open_zarr(store, consolidated=False, **self.version_kwargs) as ds:
+                assert ds["a"].chunks == ((2, 2), (2, 2))
+
     @requires_cftime
     def test_open_zarr_use_cftime(self) -> None:
         ds = create_test_data()

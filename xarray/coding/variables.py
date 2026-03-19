@@ -674,10 +674,12 @@ class Numpy2StringDTypeCoder(VariableCoder):
         raise NotImplementedError
 
     def decode(self, variable: Variable, name: T_Name = None) -> Variable:
-        if variable.dtype.kind == "T":
-            return variable.astype(object)
-        else:
+        if variable.dtype.kind != "T":
             return variable
+
+        dims, data, attrs, encoding = unpack_for_encoding(variable)
+        data = data.astype(object)
+        return Variable(dims, data, attrs, encoding, fastpath=True)
 
 
 class NativeEnumCoder(VariableCoder):
