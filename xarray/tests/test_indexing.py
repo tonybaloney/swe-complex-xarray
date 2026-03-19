@@ -300,6 +300,7 @@ class TestLazyArray:
             (-1, 3, 2),
             (slice(None), 4, slice(0, 4, 1)),
             (slice(1, -3), 7, slice(1, 4, 1)),
+            (slice(-1, None, -1), 8, slice(7, None, -1)),
             (np.array([-1, 3, -2]), 5, np.array([4, 3, 3])),
         ),
     )
@@ -809,7 +810,14 @@ def get_indexers(
 
 @pytest.mark.parametrize("size", [100, 99])
 @pytest.mark.parametrize(
-    "sl", [slice(1, -1, 1), slice(None, -1, 2), slice(-1, 1, -1), slice(-1, 1, -2)]
+    "sl",
+    [
+        slice(1, -1, 1),
+        slice(None, -1, 2),
+        slice(-1, 1, -1),
+        slice(-1, 1, -2),
+        slice(-1, None, -1),
+    ],
 )
 def test_decompose_slice(size, sl) -> None:
     x = np.arange(size)
