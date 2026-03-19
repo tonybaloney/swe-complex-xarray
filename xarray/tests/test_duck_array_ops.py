@@ -15,6 +15,8 @@ from xarray import DataArray, Dataset, concat, date_range
 from xarray.coding.times import _NS_PER_TIME_DELTA
 from xarray.core import dtypes, duck_array_ops
 from xarray.core.duck_array_ops import (
+    allclose_or_equiv,
+    array_equiv,
     array_notnull_equiv,
     concatenate,
     count,
@@ -367,6 +369,46 @@ class TestArrayNotNullEquiv:
         arr1 = np.array([val1, null, val3, null], dtype=dtype)
         arr2 = np.array([val1, val2, null, null], dtype=dtype)
         assert array_notnull_equiv(arr1, arr2)
+
+
+class _SymbolicArray(np.ndarray):
+    """An array subclass that raises TypeError on bool conversion.
+
+    Simulates behavior of symbolic arrays (e.g. JAX tracers) that cannot
+    be concretely evaluated to boolean values.
+    """
+
+    def __new__(cls, data):
+        return np.asarray(data).view(cls)
+
+    def __bool__(self):
+        raise TypeError("Symbolic value cannot be converted to bool")
+
+    def all(self, *args, **kwargs):
+        result = super().all(*args, **kwargs)
+        return result.view(_SymbolicArray)
+
+
+class TestSymbolicArrayEquiv:
+    """Test that array equiv functions return None for symbolic arrays."""
+
+    def test_array_equiv_returns_none(self):
+        arr1 = _SymbolicArray([1, 2, 3])
+        arr2 = _SymbolicArray([1, 2, 3])
+        result = array_equiv(arr1, arr2)
+        assert result is None
+
+    def test_array_notnull_equiv_returns_none(self):
+        arr1 = _SymbolicArray([1, 2, 3])
+        arr2 = _SymbolicArray([1, 2, 3])
+        result = array_notnull_equiv(arr1, arr2)
+        assert result is None
+
+    def test_allclose_or_equiv_returns_none(self):
+        arr1 = _SymbolicArray([1.0, 2.0, 3.0])
+        arr2 = _SymbolicArray([1.0, 2.0, 3.0])
+        result = allclose_or_equiv(arr1, arr2)
+        assert result is None
 
 
 def construct_dataarray(dim_num, dtype, contains_nan, dask):

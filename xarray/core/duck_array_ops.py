@@ -340,9 +340,14 @@ def allclose_or_equiv(arr1, arr2, rtol=1e-5, atol=1e-8):
     if lazy_equiv is None:
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", r"All-NaN (slice|axis) encountered")
-            return bool(
-                array_all(isclose(arr1, arr2, rtol=rtol, atol=atol, equal_nan=True))
-            )
+            try:
+                return bool(
+                    array_all(
+                        isclose(arr1, arr2, rtol=rtol, atol=atol, equal_nan=True)
+                    )
+                )
+            except TypeError:
+                return None
     else:
         return lazy_equiv
 
@@ -356,7 +361,10 @@ def array_equiv(arr1, arr2):
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", "In the future, 'NAT == x'")
             flag_array = (arr1 == arr2) | (isnull(arr1) & isnull(arr2))
-            return bool(array_all(flag_array))
+            try:
+                return bool(array_all(flag_array))
+            except TypeError:
+                return None
     else:
         return lazy_equiv
 
@@ -372,7 +380,10 @@ def array_notnull_equiv(arr1, arr2):
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", "In the future, 'NAT == x'")
             flag_array = (arr1 == arr2) | isnull(arr1) | isnull(arr2)
-            return bool(array_all(flag_array))
+            try:
+                return bool(array_all(flag_array))
+            except TypeError:
+                return None
     else:
         return lazy_equiv
 

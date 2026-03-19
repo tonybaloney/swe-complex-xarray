@@ -33,6 +33,31 @@ class TestMergeInternals:
                 [xr.Variable(("x", "y"), [[1, 2]]), xr.Variable("y", [2])]
             )
 
+    def test_merge_symbolic_coords_not_dropped(self):
+        """Non-index coords with symbolic (non-bool-convertible) data should be
+        preserved during merge, not dropped due to failed equality checks."""
+
+        class SymbolicArray(np.ndarray):
+            def __new__(cls, data):
+                return np.asarray(data).view(cls)
+
+            def __bool__(self):
+                raise TypeError("Symbolic value cannot be converted to bool")
+
+            def all(self, *args, **kwargs):
+                result = super().all(*args, **kwargs)
+                return result.view(SymbolicArray)
+
+        coord_data = SymbolicArray([1, 2, 3])
+        a = xr.DataArray(
+            data=np.ones(3), dims=["x"], coords={"foo": ("x", coord_data)}
+        )
+        b = xr.DataArray(
+            data=np.ones(3), dims=["x"], coords={"foo": ("x", coord_data)}
+        )
+        result = a + b
+        assert "foo" in result.coords
+
 
 class TestMergeFunction:
     def test_merge_arrays(self):
