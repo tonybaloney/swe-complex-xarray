@@ -1306,16 +1306,19 @@ class PandasMultiIndex(PandasIndex):
                         f"available along coordinate {k!r} (multi-index level)"
                     ) from err
 
-            has_slice = any(isinstance(v, slice) for v in label_values.values())
-
-            if len(label_values) == self.index.nlevels and not has_slice:
+            if len(label_values) == self.index.nlevels:
                 indexer = self.index.get_loc(
                     tuple(label_values[k] for k in self.index.names)
                 )
             else:
-                indexer, new_index = self.index.get_loc_level(
-                    tuple(label_values.values()), level=tuple(label_values.keys())
-                )
+                try:
+                    indexer, new_index = self.index.get_loc_level(
+                        tuple(label_values.values()), level=tuple(label_values.keys())
+                    )
+                except TypeError as err:
+                    raise ValueError(
+                        "slice objects are not supported for MultiIndex level selection"
+                    ) from err
                 scalar_coord_values.update(label_values)
                 # GH2619. Raise a KeyError if nothing is chosen
                 if indexer.dtype.kind == "b" and indexer.sum() == 0:  # type: ignore[union-attr]

@@ -2246,6 +2246,12 @@ class TestDataset:
 
         assert_identical(mdata.sel(x={"one": "a", "two": 1}), mdata.sel(one="a", two=1))
 
+        with pytest.raises(
+            ValueError,
+            match="slice objects are not supported for MultiIndex level selection",
+        ):
+            mdata.sel(two=slice(1, 2))
+
     def test_broadcast_like(self) -> None:
         original1 = DataArray(
             np.random.randn(5), [("x", range(5))], name="a"
