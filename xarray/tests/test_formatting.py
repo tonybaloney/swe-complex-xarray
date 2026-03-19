@@ -1219,6 +1219,16 @@ Coordinates:
     assert actual == expected
 
 
+def test_coords_repr_grouping_by_dim() -> None:
+    """Non-dimension coords are grouped after their associated dim coord."""
+    ds = xr.Dataset(
+        {"data": (("a", "b"), np.zeros((2, 2)))},
+        coords={"a": [0, 1], "b": [0, 1], "a_1": ("a", [5, 6]), "b_1": ("b", [5, 6])},
+    )
+    result = formatting.coords_repr(ds.coords)
+    assert result.index("a_1") < result.index("* b")
+
+
 def test_repr_pandas_multi_index() -> None:
     # lazy data repr but values shown in inline repr
     midx = pd.MultiIndex.from_product([["a", "b"], [1, 2]], names=["foo", "bar"])
