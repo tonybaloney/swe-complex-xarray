@@ -1,9 +1,20 @@
+from unittest.mock import patch
+
 import numpy as np
 import pytest
 
 import xarray as xr
 from xarray.indexes import NDPointIndex
+from xarray.indexes.nd_point_index import ScipyKDTreeAdapter
 from xarray.tests import assert_identical
+
+
+def test_scipy_kdtree_adapter_missing_scipy() -> None:
+    points = np.array([[1.0, 2.0], [3.0, 4.0]])
+    with patch.dict("sys.modules", {"scipy": None, "scipy.spatial": None}):
+        with pytest.raises(ImportError, match="scipy is required"):
+            ScipyKDTreeAdapter(points, options={})
+
 
 pytest.importorskip("scipy")
 
