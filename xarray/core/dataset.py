@@ -4434,7 +4434,7 @@ class Dataset(
                     indexes[current_name] = self._indexes[current_name]
                     variables[current_name] = var
                 else:
-                    index, index_vars = create_default_index_implicit(var)
+                    index, index_vars = create_default_index_implicit(var, self._variables)
                     indexes.update(dict.fromkeys(index_vars, index))
                     variables.update(index_vars)
                     coord_names.update(index_vars)

@@ -3610,6 +3610,11 @@ class TestDataset:
         actual = original.swap_dims(x="u")
         assert_identical(expected, actual)
 
+        ds_with_coord = Dataset(coords={"x": [0, 1], "x_": ("x", [2, 3])})
+        swapped = ds_with_coord.swap_dims({"x": "x_"})
+        assert_identical(swapped, Dataset(coords={"x": ("x_", [0, 1]), "x_": [2, 3]}))
+        _assert_internal_invariants(swapped, check_default_indexes=True)
+
         # handle multiindex case
         midx = pd.MultiIndex.from_arrays([list("aab"), list("yzz")], names=["y1", "y2"])
 
