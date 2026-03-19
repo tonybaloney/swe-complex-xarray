@@ -1296,6 +1296,11 @@ class PandasMultiIndex(PandasIndex):
         if all(lbl in self.index.names for lbl in labels):
             label_values = {}
             for k, v in labels.items():
+                if isinstance(v, slice):
+                    raise ValueError(
+                        "cannot use a slice indexer for multi-index level selection"
+                    )
+
                 label_array = normalize_label(v, dtype=self.level_coords_dtype[k])
                 try:
                     label_values[k] = as_scalar(label_array)

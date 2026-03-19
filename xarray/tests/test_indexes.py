@@ -508,6 +508,10 @@ class TestPandasMultiIndex:
             index.sel({"x": {"three": 0}})
         with pytest.raises(IndexError):
             index.sel({"x": (slice(None), 1, "no_level")})
+        with pytest.raises(
+            ValueError, match="cannot use a slice indexer for multi-index level selection"
+        ):
+            index.sel({"two": slice(1, 2)})
 
     def test_join(self):
         midx = pd.MultiIndex.from_product([["a", "aa"], [1, 2]], names=("one", "two"))
