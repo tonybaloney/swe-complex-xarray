@@ -925,6 +925,17 @@ Attributes: ({n_attr})"""
         assert actual == expected
 
 
+def test_coords_repr_ordering() -> None:
+    """Non-dimension coords appear right after their dimension coord."""
+    ds = xr.Dataset(
+        {"x": (("a", "b"), np.zeros((2, 2)))},
+        coords={"a": [0, 1], "b": [0, 1], "a_1": ("a", [5, 6])},
+    )
+    rep = formatting.coords_repr(ds.coords)
+    # a_1 should appear between * a and * b, not after * b
+    assert rep.index("a_1") < rep.index("* b")
+
+
 def test__mapping_repr_recursive() -> None:
     # GH:issue:7111
 
