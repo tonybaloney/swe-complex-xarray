@@ -4908,8 +4908,13 @@ class TestDataArray:
         param_names = ["a"]
         params, func_args = _get_func_args(np.power, param_names)
         assert params == param_names
-        with pytest.raises(ValueError):
-            _get_func_args(np.power, [])
+
+        # Function with variable length arguments should raise without param_names
+        def func_with_varargs(x, *args):
+            pass
+
+        with pytest.raises(ValueError, match="variable length arguments"):
+            _get_func_args(func_with_varargs, [])
 
     @requires_scipy
     @pytest.mark.parametrize("use_dask", [True, False])
