@@ -2859,8 +2859,9 @@ class IndexVariable(Variable):
                 indices = nputils.inverse_permutation(np.concatenate(positions))
                 data = data.take(indices)
 
-        # keep as str if possible as pandas.Index uses object (converts to numpy array)
-        data = maybe_coerce_to_str(data, variables)
+        if not isinstance(data, pd.PeriodIndex):
+            # keep as str if possible as pandas.Index uses object (converts to numpy array)
+            data = maybe_coerce_to_str(data, variables)
 
         attrs = merge_attrs(
             [var.attrs for var in variables], combine_attrs=combine_attrs

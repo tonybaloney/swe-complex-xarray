@@ -43,16 +43,16 @@ def _get_func_args(func, param_names):
             raise ValueError(
                 "Unable to inspect `func` signature, and `param_names` was not provided."
             ) from err
+    if any(
+        (p.kind in [p.VAR_POSITIONAL, p.VAR_KEYWORD]) for p in func_args.values()
+    ):
+        raise ValueError(
+            "`param_names` must be provided because `func` takes variable length arguments."
+        )
     if param_names:
         params = param_names
     else:
         params = list(func_args)[1:]
-        if any(
-            (p.kind in [p.VAR_POSITIONAL, p.VAR_KEYWORD]) for p in func_args.values()
-        ):
-            raise ValueError(
-                "`param_names` must be provided because `func` takes variable length arguments."
-            )
     return params, func_args
 
 
