@@ -7236,6 +7236,39 @@ class TestDataset:
         actual = ds.sortby(["x", "y"], ascending=False)
         assert_equal(actual, ds)
 
+    def test_sortby_descending_with_nan(self) -> None:
+        ds = Dataset(
+            {
+                "A": DataArray(
+                    [3, np.nan, 4, 2, np.nan],
+                    [("x", ["a", "b", "c", "d", "e"])],
+                ),
+            }
+        )
+        # NaNs should be at the end regardless of ascending/descending
+        actual = ds.sortby("A", ascending=False)
+        expected = Dataset(
+            {
+                "A": DataArray(
+                    [4, 3, 2, np.nan, np.nan],
+                    [("x", ["c", "a", "d", "b", "e"])],
+                ),
+            }
+        )
+        assert_equal(actual, expected)
+
+        # Verify ascending also keeps NaN at end
+        actual = ds.sortby("A", ascending=True)
+        expected = Dataset(
+            {
+                "A": DataArray(
+                    [2, 3, 4, np.nan, np.nan],
+                    [("x", ["d", "a", "c", "b", "e"])],
+                ),
+            }
+        )
+        assert_equal(actual, expected)
+
     def test_attribute_access(self) -> None:
         ds = create_test_data(seed=1)
         for key in ["var1", "var2", "var3", "time", "dim1", "dim2", "dim3", "numbers"]:

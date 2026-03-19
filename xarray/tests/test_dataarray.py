@@ -4525,6 +4525,19 @@ class TestDataArray:
         actual = da.sortby(["x", "y"])
         assert_equal(actual, expected)
 
+    def test_sortby_descending_with_nan(self) -> None:
+        da = DataArray(
+            [3, np.nan, 4, 2, np.nan],
+            [("x", ["a", "b", "c", "d", "e"])],
+        )
+        # NaNs should be at the end regardless of ascending/descending
+        actual = da.sortby(da, ascending=False)
+        expected = DataArray(
+            [4, 3, 2, np.nan, np.nan],
+            [("x", ["c", "a", "d", "b", "e"])],
+        )
+        assert_equal(actual, expected)
+
     @requires_bottleneck
     def test_rank(self) -> None:
         # floats
