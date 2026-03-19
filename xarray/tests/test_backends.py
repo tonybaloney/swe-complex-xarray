@@ -7545,6 +7545,28 @@ def test_raises_key_error_on_invalid_zarr_store(tmp_path):
         xr.open_zarr(tmp_path / "tmp.zarr", consolidated=False)
 
 
+@requires_zarr_v3
+@requires_dask
+def test_zarr_stringdtype_chunks(tmp_path):
+    """Zarr chunks should be preserved when reading arrays with StringDType (GH11097)."""
+    root = zarr.open_group(tmp_path / "test.zarr")
+    data = np.array(
+        [
+            ["a", "b", "c", "d"],
+            ["e", "f", "g", "h"],
+            ["i", "j", "k", "l"],
+            ["m", "n", "o", "p"],
+        ],
+        dtype="T",
+    )
+    root.create_array(
+        name="a", data=data, chunks=(2, 2), dimension_names=["x", "y"]
+    )
+    ds = xr.open_zarr(tmp_path / "test.zarr", consolidated=False)
+    assert ds["a"].chunks == ((2, 2), (2, 2))
+    assert ds["a"].encoding["preferred_chunks"] == {"x": 2, "y": 2}
+
+
 @requires_zarr
 @pytest.mark.usefixtures("default_zarr_format")
 class TestZarrRegionAuto:

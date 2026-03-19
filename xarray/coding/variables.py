@@ -667,6 +667,10 @@ class ObjectVLenStringCoder(VariableCoder):
             return variable
 
 
+def _numpy2stringdtype_to_object(data):
+    return data.astype(object)
+
+
 class Numpy2StringDTypeCoder(VariableCoder):
     # Convert Numpy 2 StringDType arrays to object arrays for backwards compatibility
     # TODO: remove this if / when we decide to allow StringDType arrays in Xarray
@@ -675,7 +679,11 @@ class Numpy2StringDTypeCoder(VariableCoder):
 
     def decode(self, variable: Variable, name: T_Name = None) -> Variable:
         if variable.dtype.kind == "T":
-            return variable.astype(object)
+            dims, data, attrs, encoding = unpack_for_decoding(variable)
+            dtype = np.dtype(object)
+            data = lazy_elemwise_func(data, _numpy2stringdtype_to_object, dtype)
+            encoding["dtype"] = variable.dtype
+            return Variable(dims, data, attrs, encoding, fastpath=True)
         else:
             return variable
 
