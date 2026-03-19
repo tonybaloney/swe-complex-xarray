@@ -525,6 +525,7 @@ def safe_cast_to_index(array: Any) -> pd.Index:
         if hasattr(array, "dtype"):
             if array.dtype.kind == "O":
                 kwargs["dtype"] = "object"
+                kwargs["tupleize_cols"] = False
             elif array.dtype == "float16":
                 emit_user_level_warning(
                     (
@@ -1109,9 +1110,11 @@ class PandasMultiIndex(PandasIndex):
         # from_product sorts by default, so we can't use that always
         # https://github.com/pydata/xarray/issues/980
         # https://github.com/pandas-dev/pandas/issues/14672
-        if all(index.is_monotonic_increasing for index in level_indexes):
-            index = pd.MultiIndex.from_product(
-                level_indexes, sortorder=0, names=list(variables.keys())
+        if any(index.dtype == object for index in level_indexes):
+            labels_mesh = np.meshgrid(*level_indexes, indexing="ij")
+            index = pd.MultiIndex.from_tuples(
+                list(zip(*(x.ravel().tolist() for x in labels_mesh), strict=True)),
+                names=list(variables.keys()),
             )
         else:
             split_labels, levels = zip(

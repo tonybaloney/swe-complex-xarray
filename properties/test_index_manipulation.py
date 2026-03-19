@@ -269,7 +269,6 @@ DatasetStateMachine.TestCase.settings = settings(max_examples=300, deadline=None
 DatasetTest = DatasetStateMachine.TestCase
 
 
-@pytest.mark.skip(reason="failure detected by hypothesis")
 def test_unstack_object():
     ds = xr.Dataset()
     ds["0"] = np.array(["", "\x000"], dtype=object)

@@ -19,6 +19,7 @@ from xarray.core.indexes import (
     _asarray_tuplesafe,
     safe_cast_to_index,
 )
+from xarray.core.indexing import PandasMultiIndexingAdapter
 from xarray.core.variable import IndexVariable, Variable
 from xarray.tests import assert_array_equal, assert_identical, requires_cftime
 from xarray.tests.test_coding_times import _all_cftime_date_types
@@ -128,6 +129,26 @@ class TestPandasIndex:
         pd_idx.name = None
         index = PandasIndex(pd_idx, "x")
         assert index.index.name == "x"
+
+    def test_safe_cast_to_index_preserves_object_strings_with_nuls(self) -> None:
+        values = np.array(["", "\x000"], dtype=object)
+
+        actual = safe_cast_to_index(values)
+
+        expected = pd.Index(values, dtype=object, tupleize_cols=False)
+        assert actual.dtype == object
+        assert actual.equals(expected)
+
+    def test_pandas_multiindexing_adapter_preserves_object_strings_with_nuls(self) -> None:
+        midx = pd.MultiIndex.from_arrays(
+            [np.array(["", "\x000"], dtype=object)], names=["x"]
+        )
+
+        actual = np.asarray(PandasMultiIndexingAdapter(midx, dtype=object, level="x"))
+
+        expected = np.array(["", "\x000"], dtype=object)
+        assert actual.dtype == object
+        np.testing.assert_array_equal(actual, expected)
 
     def test_from_variables(self) -> None:
         # pandas has only Float64Index but variable dtype should be preserved

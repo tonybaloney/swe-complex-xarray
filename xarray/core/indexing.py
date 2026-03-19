@@ -2105,9 +2105,12 @@ class PandasMultiIndexingAdapter(PandasIndexingAdapter):
         dtype = self._get_numpy_dtype(dtype)
 
         if self.level is not None:
-            return np.asarray(
-                self.array.get_level_values(self.level).values, dtype=dtype
-            )
+            level_values = self.array.get_level_values(self.level)
+            if level_values.dtype == object:
+                level_values = pd.Index(
+                    level_values.values, dtype=object, tupleize_cols=False
+                )
+            return np.asarray(level_values.values, dtype=dtype)
         else:
             return super().__array__(dtype, copy=copy)
 
