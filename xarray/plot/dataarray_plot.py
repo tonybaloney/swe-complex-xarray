@@ -1461,6 +1461,8 @@ artist :
                 raise ValueError(msg)
             else:
                 warnings.warn(msg, DeprecationWarning, stacklevel=2)
+            # delete so it does not end up in locals()
+            del msg
         del args
 
         # Decide on a default for the colorbar before facetgrids
