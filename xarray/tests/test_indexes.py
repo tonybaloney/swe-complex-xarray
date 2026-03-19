@@ -509,6 +509,17 @@ class TestPandasMultiIndex:
         with pytest.raises(IndexError):
             index.sel({"x": (slice(None), 1, "no_level")})
 
+        # slice on a single level preserves the multi-index
+        actual = index.sel({"two": slice(1, 2)})
+        indexer = actual.dim_indexers["x"]
+        assert indexer.dtype == bool
+        assert list(indexer) == [True, True, True, True]
+
+        # scalar + slice combo: scalar level dropped, sliced level preserved
+        actual = index.sel({"one": "a", "two": slice(1, 2)})
+        assert list(actual.dim_indexers["x"]) == [True, True, False, False]
+        assert "one" in actual.drop_indexes
+
     def test_join(self):
         midx = pd.MultiIndex.from_product([["a", "aa"], [1, 2]], names=("one", "two"))
         level_coords_dtype = {"one": "=U2", "two": "i"}

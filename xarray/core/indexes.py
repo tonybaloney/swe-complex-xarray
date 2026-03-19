@@ -1296,15 +1296,17 @@ class PandasMultiIndex(PandasIndex):
         if all(lbl in self.index.names for lbl in labels):
             label_values = {}
             for k, v in labels.items():
-                label_array = normalize_label(v, dtype=self.level_coords_dtype[k])
-                try:
-                    label_values[k] = as_scalar(label_array)
-                except ValueError as err:
-                    # label should be an item not an array-like
-                    raise ValueError(
-                        "Vectorized selection is not "
-                        f"available along coordinate {k!r} (multi-index level)"
-                    ) from err
+                if isinstance(v, slice):
+                    label_values[k] = v
+                else:
+                    label_array = normalize_label(v, dtype=self.level_coords_dtype[k])
+                    try:
+                        label_values[k] = as_scalar(label_array)
+                    except ValueError as err:
+                        raise ValueError(
+                            "Vectorized selection is not "
+                            f"available along coordinate {k!r} (multi-index level)"
+                        ) from err
 
             has_slice = any(isinstance(v, slice) for v in label_values.values())
 
@@ -1316,7 +1318,15 @@ class PandasMultiIndex(PandasIndex):
                 indexer, new_index = self.index.get_loc_level(
                     tuple(label_values.values()), level=tuple(label_values.keys())
                 )
-                scalar_coord_values.update(label_values)
+                for k, v in label_values.items():
+                    if not isinstance(v, slice):
+                        scalar_coord_values[k] = v
+                if has_slice:
+                    # get_loc_level drops sliced levels; preserve them by
+                    # filtering the original index and only dropping scalars.
+                    new_index = self.index[indexer]
+                    if scalar_coord_values:
+                        new_index = new_index.droplevel(list(scalar_coord_values))
                 # GH2619. Raise a KeyError if nothing is chosen
                 if indexer.dtype.kind == "b" and indexer.sum() == 0:  # type: ignore[union-attr]
                     raise KeyError(f"{labels} not found")
