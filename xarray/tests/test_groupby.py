@@ -3232,6 +3232,20 @@ def test_groupby_multiple_bin_grouper_missing_groups() -> None:
     assert_identical(actual, expected)
 
 
+def test_groupby_multiple_variables_map() -> None:
+    """Regression test for GH#11005: map with multi-variable groupby."""
+    d = xr.DataArray(
+        [[0, 1], [2, 3]],
+        coords={
+            "lon": (["ny", "nx"], [[30, 40], [40, 50]]),
+            "lat": (["ny", "nx"], [[10, 10], [20, 20]]),
+        },
+        dims=["ny", "nx"],
+    )
+    actual = d.groupby(("lon", "lat")).map(lambda x: x)
+    assert_identical(actual, d)
+
+
 @requires_dask_ge_2024_08_1
 def test_shuffle_simple() -> None:
     import dask
