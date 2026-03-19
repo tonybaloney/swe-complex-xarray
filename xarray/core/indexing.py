@@ -261,7 +261,7 @@ def expanded_indexer(key, ndim):
 def normalize_slice(sl: slice, size: int) -> slice:
     """
     Ensure that given slice only contains positive start and stop values
-    (stop can be -1 for full-size slices with negative steps, e.g. [-10::-1])
+    (stop can be None for full-size slices with negative steps, e.g. [-10::-1])
 
     Examples
     --------
@@ -270,7 +270,13 @@ def normalize_slice(sl: slice, size: int) -> slice:
     >>> normalize_slice(slice(0, -1), 10)
     slice(0, 9, 1)
     """
-    return slice(*sl.indices(size))
+    start, stop, step = sl.indices(size)
+    if step < 0 and stop < 0:
+        # sl.indices() returns -1 as a sentinel for "before index 0" when step
+        # is negative. Use None to avoid ambiguity if the slice is later passed
+        # through .indices() again (which would re-interpret -1 as size-1).
+        return slice(start, None, step)
+    return slice(start, stop, step)
 
 
 def _expand_slice(slice_: slice, size: int) -> np.ndarray[Any, np.dtype[np.integer]]:
@@ -284,8 +290,7 @@ def _expand_slice(slice_: slice, size: int) -> np.ndarray[Any, np.dtype[np.integ
     >>> _expand_slice(slice(0, -1), 10)
     array([0, 1, 2, 3, 4, 5, 6, 7, 8])
     """
-    sl = normalize_slice(slice_, size)
-    return np.arange(sl.start, sl.stop, sl.step)
+    return np.arange(*slice_.indices(size))
 
 
 def slice_slice(old_slice: slice, applied_slice: slice, size: int) -> slice:
@@ -293,26 +298,26 @@ def slice_slice(old_slice: slice, applied_slice: slice, size: int) -> slice:
     index it with another slice to return a new slice equivalent to applying
     the slices sequentially
     """
-    old_slice = normalize_slice(old_slice, size)
+    o_start, o_stop, o_step = old_slice.indices(size)
 
-    size_after_old_slice = len(range(old_slice.start, old_slice.stop, old_slice.step))
+    size_after_old_slice = len(range(o_start, o_stop, o_step))
     if size_after_old_slice == 0:
         # nothing left after applying first slice
         return slice(0)
 
-    applied_slice = normalize_slice(applied_slice, size_after_old_slice)
+    a_start, a_stop, a_step = applied_slice.indices(size_after_old_slice)
 
-    start = old_slice.start + applied_slice.start * old_slice.step
+    start = o_start + a_start * o_step
     if start < 0:
         # nothing left after applying second slice
         # (can only happen for old_slice.step < 0, e.g. [10::-1], [20:])
         return slice(0)
 
-    stop = old_slice.start + applied_slice.stop * old_slice.step
+    stop = o_start + a_stop * o_step
     if stop < 0:
         stop = None
 
-    step = old_slice.step * applied_slice.step
+    step = o_step * a_step
 
     return slice(start, stop, step)
 

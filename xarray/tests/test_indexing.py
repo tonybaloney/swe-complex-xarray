@@ -300,6 +300,7 @@ class TestLazyArray:
             (-1, 3, 2),
             (slice(None), 4, slice(0, 4, 1)),
             (slice(1, -3), 7, slice(1, 4, 1)),
+            (slice(-1, None, -1), 8, slice(7, None, -1)),
             (np.array([-1, 3, -2]), 5, np.array([4, 3, 3])),
         ),
     )
@@ -817,6 +818,17 @@ def test_decompose_slice(size, sl) -> None:
     expected = x[sl]
     actual = x[slice1][slice2]
     assert_array_equal(expected, actual)
+
+
+@pytest.mark.parametrize(
+    "sl", [slice(-1, None, -1), slice(None, None, -1), slice(-3, None, -2)]
+)
+def test_decompose_slice_normalized(sl) -> None:
+    """Test that _decompose_slice works with already-normalized slices (GH11044)."""
+    x = np.arange(8)
+    normalized = indexing.normalize_indexer(sl, 8)
+    slice1, slice2 = indexing._decompose_slice(normalized, 8)
+    assert_array_equal(x[sl], x[slice1][slice2])
 
 
 @pytest.mark.parametrize("shape", [(10, 5, 8), (10, 3)])
