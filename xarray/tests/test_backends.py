@@ -96,6 +96,7 @@ from xarray.tests import (
     requires_netCDF4,
     requires_netCDF4_1_6_2_or_above,
     requires_netCDF4_1_7_0_or_above,
+    requires_numpy_2,
     requires_pydap,
     requires_scipy,
     requires_scipy_or_netCDF4,
@@ -6991,6 +6992,32 @@ def test_use_cftime_false_standard_calendar_in_range(calendar) -> None:
                 assert_identical(expected_x, ds.x)
                 assert_identical(expected_time, ds.time)
             _assert_no_dates_out_of_range_warning(record)
+
+
+@requires_zarr
+@requires_dask
+@requires_numpy_2
+def test_zarr_chunks_with_numpy2_stringdtype(tmp_path) -> None:
+    """Zarr chunks should be preserved when reading arrays with NumPy 2 StringDType."""
+    import zarr
+
+    store_path = tmp_path / "string_chunks.zarr"
+    root = zarr.create_group(store=store_path)
+    data = np.array(
+        [
+            ["a", "b", "c", "d"],
+            ["e", "f", "g", "h"],
+            ["i", "j", "k", "l"],
+            ["m", "n", "o", "p"],
+        ],
+        dtype="T",
+    )
+    root.create_array(
+        name="a", data=data, chunks=(2, 2), dimension_names=["x", "y"]
+    )
+
+    ds = xr.open_zarr(store_path, consolidated=False)
+    assert ds["a"].chunks == ((2, 2), (2, 2))
 
 
 @requires_scipy_or_netCDF4
