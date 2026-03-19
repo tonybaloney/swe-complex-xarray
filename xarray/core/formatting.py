@@ -443,12 +443,22 @@ attrs_repr = functools.partial(
 )
 
 
+def _coord_sort_key(name, var, dims):
+    """Sort key grouping non-dimension coordinates after their dimension coordinate."""
+    if name in dims:
+        return (dims.index(name), 0)
+    for d in var.dims:
+        if d in dims:
+            return (dims.index(d), 1)
+    return (len(dims), 1)
+
+
 def coords_repr(coords: AbstractCoordinates, col_width=None, max_rows=None):
     if col_width is None:
         col_width = _calculate_col_width(coords)
     dims = tuple(coords._data.dims)
     dim_ordered_coords = sorted(
-        coords.items(), key=lambda x: dims.index(x[0]) if x[0] in dims else len(dims)
+        coords.items(), key=lambda x: _coord_sort_key(x[0], x[1], dims)
     )
     return _mapping_repr(
         dict(dim_ordered_coords),

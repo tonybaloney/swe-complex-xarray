@@ -940,6 +940,22 @@ def test__mapping_repr_recursive() -> None:
     formatting.dataset_repr(ds2)
 
 
+def test_coords_repr_groups_by_dimension() -> None:
+    """Non-dimension coordinates should appear after their associated dim coord."""
+    ds = xr.Dataset(
+        {"data": (("a", "b", "c"), np.random.rand(3, 3, 3))},
+        coords={"a": [0, 1, 2], "b": [0, 1, 2], "c": [3, 2, 1]},
+    )
+    ds = ds.assign_coords({"a_1": ("a", [5, 6, 7])})
+    ds = ds.assign_coords({"b_1": ("b", [5, 6, 7])})
+    ds = ds.assign_coords({"c_1": ("c", [5, 6, 7])})
+
+    summary = formatting.coords_repr(ds.coords).split("\n")
+    coord_lines = [line for line in summary if line.strip() and "Coordinates" not in line]
+    coord_names = [line.strip().lstrip("* ").split()[0] for line in coord_lines]
+    assert coord_names == ["a", "a_1", "b", "b_1", "c", "c_1"]
+
+
 def test__element_formatter(n_elements: int = 100) -> None:
     expected = """\
     Dimensions without coordinates: dim_0: 3, dim_1: 3, dim_2: 3, dim_3: 3,
