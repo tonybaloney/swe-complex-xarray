@@ -819,6 +819,30 @@ def test_decompose_slice(size, sl) -> None:
     assert_array_equal(expected, actual)
 
 
+@pytest.mark.parametrize("size", [8, 100])
+@pytest.mark.parametrize(
+    "sl",
+    [
+        slice(-1, None, -1),
+        slice(None, None, -1),
+        slice(-3, None, -1),
+        slice(-1, None, -2),
+    ],
+)
+def test_decompose_slice_with_normalized_input(size, sl) -> None:
+    """Regression test for GH-11044: _decompose_slice should work on
+    slices that have already been through normalize_indexer."""
+    x = np.arange(size)
+    expected = x[sl]
+    # Test with un-normalized slice
+    slice1, slice2 = indexing._decompose_slice(sl, size)
+    assert_array_equal(x[slice1][slice2], expected)
+    # Test with normalized (pre-processed) slice
+    normalized = indexing.normalize_indexer(sl, size)
+    slice1, slice2 = indexing._decompose_slice(normalized, size)
+    assert_array_equal(x[slice1][slice2], expected)
+
+
 @pytest.mark.parametrize("shape", [(10, 5, 8), (10, 3)])
 @pytest.mark.parametrize(
     "indexer_mode",
