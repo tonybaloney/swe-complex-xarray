@@ -369,6 +369,105 @@ class TestArrayNotNullEquiv:
         assert array_notnull_equiv(arr1, arr2)
 
 
+class TestArrayEquivTypeSafety:
+    """Test that array equivalence functions return None for non-reducible arrays.
+
+    This simulates the behavior of symbolic arrays (e.g., JAX tracers) where
+    element-wise operations succeed but bool() conversion fails with TypeError.
+    """
+
+    @staticmethod
+    def _make_symbolic_equiv(result):
+        """Create an equiv function that raises TypeError, simulating symbolic arrays."""
+
+        def equiv(arr1, arr2):
+            raise TypeError("Symbolic value cannot be converted to bool")
+
+        return equiv
+
+    def test_array_equiv_returns_none_on_type_error(self):
+        """array_equiv should return None when bool conversion fails."""
+
+        class NonReducibleArray(np.ndarray):
+            def __new__(cls, data):
+                return np.asarray(data).view(cls)
+
+            def all(self, axis=None, **kwargs):
+                raise TypeError("Cannot convert symbolic value to bool")
+
+        arr = NonReducibleArray(np.array([1, 2, 3]))
+        result = duck_array_ops.array_equiv(arr, arr.copy())
+        # Should return True (identity check in lazy_array_equiv fails but
+        # shapes match) or None if computation fails, not raise
+        assert result is True or result is None
+
+    def test_array_notnull_equiv_returns_none_on_type_error(self):
+        from unittest.mock import patch
+
+        arr1 = np.array([1, 2, 3])
+        arr2 = np.array([1, 2, 3])
+
+        def mock_array_all(array, **kwargs):
+            raise TypeError("Cannot convert symbolic value to bool")
+
+        with patch("xarray.core.duck_array_ops.array_all", mock_array_all):
+            result = duck_array_ops.array_notnull_equiv(arr1, arr2)
+        assert result is None
+
+    def test_allclose_or_equiv_returns_none_on_type_error(self):
+        from unittest.mock import patch
+
+        arr1 = np.array([1.0, 2.0, 3.0])
+        arr2 = np.array([1.0, 2.0, 3.0])
+
+        def mock_array_all(array, **kwargs):
+            raise TypeError("Cannot convert symbolic value to bool")
+
+        with patch("xarray.core.duck_array_ops.array_all", mock_array_all):
+            result = duck_array_ops.allclose_or_equiv(arr1, arr2)
+        assert result is None
+
+
+class TestSymbolicCoordPreservation:
+    """Test that coordinates with non-comparable values survive arithmetic."""
+
+    def test_arithmetic_preserves_coords_when_comparison_undetermined(self):
+        """Non-index coords should be kept when equality can't be determined."""
+        from unittest.mock import patch
+
+        a = DataArray(
+            data=np.ones(3), dims=["x"], coords={"foo": ("x", np.arange(3))}
+        )
+        b = DataArray(
+            data=np.ones(3), dims=["x"], coords={"foo": ("x", np.arange(3))}
+        )
+
+        original_array_equiv = duck_array_ops.array_equiv
+
+        def symbolic_array_equiv(arr1, arr2):
+            # Simulate symbolic comparison failure for the "foo" coord
+            if arr1.shape == (3,) and not np.issubdtype(arr1.dtype, np.floating):
+                return None
+            return original_array_equiv(arr1, arr2)
+
+        with patch("xarray.core.duck_array_ops.array_equiv", symbolic_array_equiv):
+            result = a + b
+
+        assert "foo" in result.coords
+
+    def test_arithmetic_still_drops_genuinely_different_coords(self):
+        """Non-index coords should still be dropped when values genuinely differ."""
+        a = DataArray(
+            data=np.ones(3), dims=["x"], coords={"foo": ("x", np.array([1, 2, 3]))}
+        )
+        b = DataArray(
+            data=np.ones(3), dims=["x"], coords={"foo": ("x", np.array([4, 5, 6]))}
+        )
+
+        result = a + b
+        assert "foo" not in result.coords
+
+
 def construct_dataarray(dim_num, dtype, contains_nan, dask):
     # dimnum <= 3
     rng = np.random.default_rng(0)

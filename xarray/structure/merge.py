@@ -167,10 +167,10 @@ def unique_variable(
             out = out.compute()
             for var in variables[1:]:
                 equals = getattr(out, compat_str)(var)
-                if not equals:
+                if equals is False:
                     break
 
-    if not equals:
+    if equals is False:
         raise MergeError(
             f"conflicting values for variable {name!r} on objects to be combined. "
             "You can skip this check by specifying compat='override'."
