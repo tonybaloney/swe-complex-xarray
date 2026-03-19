@@ -3,6 +3,7 @@ from __future__ import annotations
 import functools
 import inspect
 import itertools
+import os
 import warnings
 from collections.abc import Callable
 from importlib.metadata import entry_points
@@ -10,10 +11,9 @@ from typing import TYPE_CHECKING, Any
 
 from xarray.backends.common import BACKEND_ENTRYPOINTS, BackendEntrypoint
 from xarray.core.options import OPTIONS
-from xarray.core.utils import module_available
+from xarray.core.utils import is_remote_uri, module_available
 
 if TYPE_CHECKING:
-    import os
     from importlib.metadata import EntryPoint, EntryPoints
 
     from xarray.backends.common import AbstractDataStore
@@ -145,6 +145,14 @@ def guess_engine(
     | AbstractDataStore,
     must_support_groups: bool = False,
 ) -> str | type[BackendEntrypoint]:
+    if isinstance(store_spec, (str, os.PathLike)):
+        store_spec_path = os.fspath(store_spec)
+        if isinstance(store_spec_path, str) and not is_remote_uri(store_spec_path):
+            if not os.path.exists(store_spec_path):
+                raise FileNotFoundError(
+                    f"No such file or directory: '{store_spec_path}'"
+                )
+
     engines = list_engines()
 
     for engine, backend in engines.items():
