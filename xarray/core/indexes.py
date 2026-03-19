@@ -1289,6 +1289,7 @@ class PandasMultiIndex(PandasIndex):
 
         new_index = None
         scalar_coord_values = {}
+        drop_level_coords: list[Hashable] = []
 
         indexer: int | slice | np.ndarray | Variable | DataArray
 
@@ -1316,7 +1317,15 @@ class PandasMultiIndex(PandasIndex):
                 indexer, new_index = self.index.get_loc_level(
                     tuple(label_values.values()), level=tuple(label_values.keys())
                 )
-                scalar_coord_values.update(label_values)
+                # only non-slice values become scalar coordinates;
+                # sliced levels keep their array values from isel
+                scalar_coord_values = {
+                    k: v for k, v in label_values.items()
+                    if not isinstance(v, slice)
+                }
+                drop_level_coords = [
+                    k for k in label_values if isinstance(label_values[k], slice)
+                ]
                 # GH2619. Raise a KeyError if nothing is chosen
                 if indexer.dtype.kind == "b" and indexer.sum() == 0:  # type: ignore[union-attr]
                     raise KeyError(f"{labels} not found")
@@ -1420,7 +1429,7 @@ class PandasMultiIndex(PandasIndex):
                 {self.dim: indexer},
                 indexes=indexes,
                 variables=variables,
-                drop_indexes=list(scalar_coord_values),
+                drop_indexes=list(scalar_coord_values) + drop_level_coords,
                 drop_coords=drop_coords,
                 rename_dims=dims_dict,
             )

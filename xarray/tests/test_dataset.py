@@ -2246,6 +2246,30 @@ class TestDataset:
 
         assert_identical(mdata.sel(x={"one": "a", "two": 1}), mdata.sel(one="a", two=1))
 
+    def test_selection_multiindex_level_slice(self) -> None:
+        midx = pd.MultiIndex.from_product(
+            [["a", "b"], [1, 2, 3]], names=("foo", "bar")
+        )
+        midx_coords = Coordinates.from_pandas_multiindex(midx, "x")
+        ds = Dataset(data_vars={"var": ("x", range(6))}, coords=midx_coords)
+
+        # slice a single level
+        result = ds.sel(bar=slice(1, 2))
+        assert result.sizes == {"foo": 4}
+        assert_array_equal(result["bar"].values, [1, 2, 1, 2])
+        assert_array_equal(result["foo"].values, ["a", "a", "b", "b"])
+        assert_array_equal(result["var"].values, [0, 1, 3, 4])
+
+        # slice that selects everything
+        result_all = ds.sel(bar=slice(1, 3))
+        assert result_all.sizes == {"foo": 6}
+        assert_array_equal(result_all["bar"].values, [1, 2, 3, 1, 2, 3])
+
+        # scalar selection on one level still works (regression check)
+        result_scalar = ds.sel(bar=2)
+        assert result_scalar.sizes == {"foo": 2}
+        assert result_scalar["bar"].values == 2
+
     def test_broadcast_like(self) -> None:
         original1 = DataArray(
             np.random.randn(5), [("x", range(5))], name="a"
