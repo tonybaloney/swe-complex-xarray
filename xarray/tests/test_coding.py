@@ -83,6 +83,19 @@ def test_CFMaskCoder_decode_dask() -> None:
     assert_identical(expected, encoded)
 
 
+@requires_dask
+def test_CFMaskCoder_encode_dask_masked_array() -> None:
+    original = xr.Variable(
+        ("x",),
+        da.ma.masked_invalid(da.from_array(np.array([np.nan, 1.0], dtype="float32"))),
+    )
+
+    encoded = encode_cf_variable(original)
+
+    assert encoded.attrs["_FillValue"] == np.float32(np.nan)
+    assert_allclose(encoded.data.compute(), np.array([np.nan, 1.0], dtype="float32"))
+
+
 # TODO(shoyer): port other fill-value tests
 
 

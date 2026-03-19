@@ -290,6 +290,9 @@ class CFMaskCoder(VariableCoder):
         mv = encoding.get("missing_value")
         fill_value = None
 
+        if not isinstance(data, np.ndarray):
+            data = np.asarray(data)
+
         fv_exists = fv is not None
         mv_exists = mv is not None
 
