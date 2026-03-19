@@ -2870,6 +2870,40 @@ class ZarrBase(CFEncodedBase):
                     pass
 
     @requires_dask
+    def test_shard_encoding_with_dask(self) -> None:
+        # Regression test: when shards span multiple dask chunks, data must
+        # be rechunked so that each dask task writes to exactly one shard.
+        # Without this, concurrent writes to the same shard file corrupt data.
+        # See GH#11117
+        if has_zarr_v3 and zarr.config.config["default_zarr_format"] == 3:
+            ds = xr.DataArray(
+                np.arange(12), dims="x", name="var1"
+            ).to_dataset()
+            ds_chunked = ds.chunk({"x": 3})
+
+            # Shard spans 2 dask chunks → must rechunk or error
+            ds_chunked["var1"].encoding.update(
+                {"chunks": (3,), "shards": (6,)}
+            )
+
+            # With align_chunks, data should be preserved after roundtrip
+            with self.roundtrip(
+                ds_chunked, save_kwargs={"align_chunks": True}
+            ) as actual:
+                assert_identical(ds, actual)
+
+            # With safe_chunks (default), misaligned dask chunks should error
+            ds_bad = ds.chunk({"x": (5, 5, 2)})
+            ds_bad["var1"].encoding.update(
+                {"chunks": (3,), "shards": (6,)}
+            )
+            with pytest.raises(
+                ValueError, match=r"would overlap multiple Dask chunks"
+            ):
+                with self.roundtrip(ds_bad) as actual:
+                    pass
+
+    @requires_dask
     @pytest.mark.skipif(
         ON_WINDOWS,
         reason="Very flaky on Windows CI. Can re-enable assuming it starts consistently passing.",
