@@ -5,6 +5,7 @@ import re
 import sys
 import warnings
 from collections.abc import Hashable
+from unittest.mock import Mock
 from copy import deepcopy
 from textwrap import dedent
 from typing import Any, Final, Literal, cast
@@ -4419,6 +4420,17 @@ class TestDataArray:
         )
         expected = xr.DataArray([np.nan, 2, 4, np.nan], [(dim, [0, 1, 2, 3])])
         assert_equal(actual, expected)
+
+    def test_binary_op_preserves_nonindex_coords_when_comparison_fails(self) -> None:
+        coord = Mock()
+        coord.__eq__ = Mock(side_effect=TypeError)
+
+        left = xr.DataArray([1, 2, 3], dims=["x"], coords={"meta": ("x", coord)})
+        right = xr.DataArray([4, 5, 6], dims=["x"], coords={"meta": ("x", coord)})
+
+        result = left + right
+
+        assert result.coords["meta"].variable is left.coords["meta"].variable
 
     def test_combine_first(self) -> None:
         ar0 = DataArray([[0, 0], [0, 0]], [("x", ["a", "b"]), ("y", [-1, 0])])

@@ -337,7 +337,10 @@ def merge_collected(
                             FutureWarning,
                         )
                 except MergeError:
-                    if compat != "minimal":
+                    if compat != "minimal" and all(index is None for _, index in elements_list):
+                        # preserve non-index coordinates when value comparisons are unsupported
+                        merged_vars[name] = variables[0]
+                    elif compat != "minimal":
                         # we need more than "minimal" compatibility (for which
                         # we drop conflicting coordinates)
                         raise
