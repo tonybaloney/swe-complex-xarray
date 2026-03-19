@@ -448,7 +448,11 @@ def coords_repr(coords: AbstractCoordinates, col_width=None, max_rows=None):
         col_width = _calculate_col_width(coords)
     dims = tuple(coords._data.dims)
     dim_ordered_coords = sorted(
-        coords.items(), key=lambda x: dims.index(x[0]) if x[0] in dims else len(dims)
+        coords.items(),
+        key=lambda item: min(
+            ((dims.index(dim), item[0] != dim) for dim in item[1].dims if dim in dims),
+            default=(len(dims), True),
+        ),
     )
     return _mapping_repr(
         dict(dim_ordered_coords),

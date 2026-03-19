@@ -1246,3 +1246,30 @@ Coordinates:
   * bar      (x) int64 32B 1 2 1 2
     """.strip()
     assert actual == expected
+
+
+def test_coords_repr_groups_non_dimension_coords_with_dimensions() -> None:
+    ds = xr.Dataset(
+        {"data": (("a", "b", "c"), np.zeros((3, 3, 3)))},
+        coords={"a": [0, 1, 2], "b": [0, 1, 2], "c": [3, 2, 1]},
+    ).assign_coords(
+        a_1=("a", [5, 6, 7]),
+        b_1=("b", [5, 6, 7]),
+        c_1=("c", [5, 6, 7]),
+    )
+
+    actual = repr(ds)
+    expected = """
+<xarray.Dataset> Size: 360B
+Dimensions:  (a: 3, b: 3, c: 3)
+Coordinates:
+  * a        (a) int64 24B 0 1 2
+    a_1      (a) int64 24B 5 6 7
+  * b        (b) int64 24B 0 1 2
+    b_1      (b) int64 24B 5 6 7
+  * c        (c) int64 24B 3 2 1
+    c_1      (c) int64 24B 5 6 7
+Data variables:
+    data     (a, b, c) float64 216B 0.0 0.0 0.0 0.0 0.0 ... 0.0 0.0 0.0 0.0 0.0
+    """.strip()
+    assert actual == expected
