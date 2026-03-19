@@ -39,9 +39,6 @@ def test_tree_index_init_errors() -> None:
     xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
     ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)})
 
-    with pytest.raises(ValueError, match="number of variables"):
-        ds.set_xindex("xx", NDPointIndex)
-
     ds2 = ds.assign_coords(yy=(("u", "v"), [[3.0, 3.0], [4.0, 4.0]]))
 
     with pytest.raises(ValueError, match="same dimensions"):
@@ -117,6 +114,44 @@ def test_tree_index_sel() -> None:
     expected = ds.sel(
         xx=xr.Variable(ds.xx.dims, [[1.1, 1.1, 1.1], [1.9, 1.9, 1.9]]),
         yy=xr.Variable(ds.yy.dims, [[3.1, 3.1, 3.1], [3.9, 3.9, 3.9]]),
+        method="nearest",
+    )
+    assert_identical(actual, expected)
+
+
+@requires_scipy
+def test_tree_index_1d_coords() -> None:
+    ds = xr.Dataset(
+        coords={
+            "x": ("points", np.linspace(0, 10, 20)),
+            "y": ("points", np.linspace(15, 8, 20)),
+        }
+    ).set_xindex(("x", "y"), NDPointIndex)
+
+    # scalar labels
+    actual = ds.sel(x=0.0, y=15.0, method="nearest")
+    expected = xr.Dataset(coords={"x": 0.0, "y": 15.0})
+    assert_identical(actual, expected)
+
+    # 1-dimensional Variable labels
+    actual = ds.sel(
+        x=xr.Variable("u", [0.0, 10.0]),
+        y=xr.Variable("u", [15.0, 8.0]),
+        method="nearest",
+    )
+    expected = xr.Dataset(
+        coords={
+            "x": ("u", [0.0, 10.0]),
+            "y": ("u", [15.0, 8.0]),
+        }
+    )
+    assert_identical(actual, expected)
+
+    # implicit dimension array-like labels (1D)
+    actual = ds.sel(x=[0.0, 10.0], y=[15.0, 8.0], method="nearest")
+    expected = ds.sel(
+        x=xr.Variable("points", [0.0, 10.0]),
+        y=xr.Variable("points", [15.0, 8.0]),
         method="nearest",
     )
     assert_identical(actual, expected)
