@@ -39,9 +39,6 @@ def test_tree_index_init_errors() -> None:
     xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
     ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)})
 
-    with pytest.raises(ValueError, match="number of variables"):
-        ds.set_xindex("xx", NDPointIndex)
-
     ds2 = ds.assign_coords(yy=(("u", "v"), [[3.0, 3.0], [4.0, 4.0]]))
 
     with pytest.raises(ValueError, match="same dimensions"):
@@ -190,6 +187,66 @@ def test_tree_index_rename() -> None:
     expected = ds_renamed.sel(
         xx=xr.Variable(ds_renamed.xx.dims, [[1.1, 1.1, 1.1], [1.9, 1.9, 1.9]]),
         uu=xr.Variable(ds_renamed.uu.dims, [[3.1, 3.1, 3.1], [3.9, 3.9, 3.9]]),
+        method="nearest",
+    )
+    assert_identical(actual, expected)
+
+
+@requires_scipy
+def test_tree_index_1d_coords_init() -> None:
+    ds = xr.Dataset(
+        coords={
+            "x": ("points", np.linspace(0, 10, 20)),
+            "y": ("points", np.linspace(15, 8, 20)),
+        }
+    )
+
+    ds_indexed = ds.set_xindex(("x", "y"), NDPointIndex)
+    assert "x" in ds_indexed.xindexes
+    assert "y" in ds_indexed.xindexes
+    assert isinstance(ds_indexed.xindexes["x"], NDPointIndex)
+    assert ds_indexed.xindexes["x"] is ds_indexed.xindexes["y"]
+
+
+@requires_scipy
+def test_tree_index_1d_coords_sel() -> None:
+    ds = xr.Dataset(
+        coords={
+            "x": ("points", [0.0, 5.0, 10.0]),
+            "y": ("points", [15.0, 11.5, 8.0]),
+        }
+    ).set_xindex(("x", "y"), NDPointIndex)
+
+    # scalar labels
+    actual = ds.sel(x=4.9, y=11.6, method="nearest")
+    expected = xr.Dataset(coords={"x": 5.0, "y": 11.5})
+    assert_identical(actual, expected)
+
+    # Variable labels
+    actual = ds.sel(
+        x=xr.Variable("q", [0.1, 9.9]),
+        y=xr.Variable("q", [14.9, 8.1]),
+        method="nearest",
+    )
+    expected = xr.Dataset(
+        coords={"x": ("q", [0.0, 10.0]), "y": ("q", [15.0, 8.0])}
+    )
+    assert_identical(actual, expected)
+
+    # implicit dimension array-like labels
+    actual = ds.sel(x=[0.1, 9.9], y=[14.9, 8.1], method="nearest")
+    expected = ds.sel(
+        x=xr.Variable(ds.x.dims, [0.1, 9.9]),
+        y=xr.Variable(ds.y.dims, [14.9, 8.1]),
+        method="nearest",
+    )
+    assert_identical(actual, expected)
+
+    # broadcast scalar to Variable label
+    actual = ds.sel(x=0.1, y=xr.Variable("q", [14.9, 8.1]), method="nearest")
+    expected = ds.sel(
+        x=xr.Variable("q", [0.1, 0.1]),
+        y=xr.Variable("q", [14.9, 8.1]),
         method="nearest",
     )
     assert_identical(actual, expected)
