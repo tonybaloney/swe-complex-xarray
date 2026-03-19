@@ -4298,6 +4298,33 @@ def get_xr_obj(
             return ds
 
 
+@requires_zarr
+@requires_dask
+@requires_zarr_v3
+def test_open_zarr_string_dtype_preserves_chunks(tmp_path: Path) -> None:
+    zarr = pytest.importorskip("zarr")
+
+    if not has_numpy_2:
+        pytest.skip("requires numpy>=2")
+
+    data = np.array(
+        [["a", "b", "c", "d"], ["e", "f", "g", "h"], ["i", "j", "k", "l"], ["m", "n", "o", "p"]],
+        dtype="T",
+    )
+    root = zarr.create_group(store=tmp_path / "test.zarr")
+    root.create_array(
+        name="a",
+        data=data,
+        chunks=(2, 2),
+        dimension_names=["x", "y"],
+    )
+
+    with xr.open_zarr(tmp_path / "test.zarr", consolidated=False) as ds:
+        assert ds["a"].chunks == ((2, 2), (2, 2))
+        assert ds["a"].encoding["chunks"] == (2, 2)
+        assert ds["a"].encoding["preferred_chunks"] == {"x": 2, "y": 2}
+
+
 class NoConsolidatedMetadataSupportStore(WrapperStore):
     """
     Store that explicitly does not support consolidated metadata.
