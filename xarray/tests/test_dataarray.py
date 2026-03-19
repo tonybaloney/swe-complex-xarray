@@ -4525,6 +4525,16 @@ class TestDataArray:
         actual = da.sortby(["x", "y"])
         assert_equal(actual, expected)
 
+    def test_sortby_descending_nans(self) -> None:
+        # regression test: NaN should always be sorted to the end (GH11118)
+        da = DataArray(
+            [3, np.nan, 4, 2, np.nan],
+            {"label": ["a", "b", "c", "d", "e"]},
+        )
+        actual = da.sortby(da, ascending=False)
+        np.testing.assert_array_equal(actual.values[:3], [4.0, 3.0, 2.0])
+        assert np.all(np.isnan(actual.values[3:]))
+
     @requires_bottleneck
     def test_rank(self) -> None:
         # floats
