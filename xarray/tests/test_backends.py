@@ -2870,6 +2870,39 @@ class ZarrBase(CFEncodedBase):
                     pass
 
     @requires_dask
+    def test_shard_encoding_with_dask(self) -> None:
+        # Regression test: shards spanning multiple dask chunks must not
+        # corrupt data. See GH#11117.
+        if has_zarr_v3 and zarr.config.config["default_zarr_format"] == 3:
+            np.random.seed(42)
+            data = np.random.randint(0, 100, size=(40, 40))
+            ds = xr.Dataset({"var": (("x", "y"), data)})
+            ds = ds.chunk({"x": 10, "y": 10})
+
+            # When dask chunks don't align with shard boundaries, safe_chunks
+            # should raise to prevent concurrent writes to the same shard
+            encoding = {"var": {"shards": (20, 20), "chunks": (10, 10)}}
+            with pytest.raises(ValueError, match=r"would overlap"):
+                with self.roundtrip(
+                    ds, save_kwargs={"encoding": encoding}
+                ) as actual:
+                    pass
+
+            # align_chunks=True should rechunk dask array to shard boundaries
+            with self.roundtrip(
+                ds,
+                save_kwargs={"encoding": encoding, "align_chunks": True},
+            ) as actual:
+                xrt.assert_identical(ds.compute(), actual.compute())
+
+            # Pre-aligned dask chunks should work directly
+            ds_aligned = ds.chunk({"x": 20, "y": 20})
+            with self.roundtrip(
+                ds_aligned, save_kwargs={"encoding": encoding}
+            ) as actual:
+                xrt.assert_identical(ds.compute(), actual.compute())
+
+    @requires_dask
     @pytest.mark.skipif(
         ON_WINDOWS,
         reason="Very flaky on Windows CI. Can re-enable assuming it starts consistently passing.",
