@@ -2870,6 +2870,16 @@ class ZarrBase(CFEncodedBase):
                     pass
 
     @requires_dask
+    def test_shard_encoding_with_dask(self) -> None:
+        if has_zarr_v3 and zarr.config.config["default_zarr_format"] == 3:
+            data = xr.DataArray(da.arange(12, chunks=2).reshape((6, 2)), name="var1")
+            data.encoding.update({"shards": (2, 2)})
+
+            with self.roundtrip(data.to_dataset()) as actual:
+                assert_identical(actual["var1"], data.compute())
+                assert actual["var1"].encoding["shards"] == (2, 2)
+
+    @requires_dask
     @pytest.mark.skipif(
         ON_WINDOWS,
         reason="Very flaky on Windows CI. Can re-enable assuming it starts consistently passing.",

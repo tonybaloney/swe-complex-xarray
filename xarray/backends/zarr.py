@@ -4,6 +4,7 @@ import base64
 import json
 import os
 import struct
+import threading
 from collections.abc import Hashable, Iterable, Mapping
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
@@ -617,6 +618,7 @@ class ZarrStore(AbstractWritableDataStore):
         "_synchronizer",
         "_use_zarr_fill_value_as_mask",
         "_write_empty",
+        "_write_lock",
         "_write_region",
         "zarr_group",
     )
@@ -773,6 +775,7 @@ class ZarrStore(AbstractWritableDataStore):
         self._align_chunks = align_chunks
         self._safe_chunks = safe_chunks
         self._write_empty = write_empty
+        self._write_lock = None
         self._close_store_on_close = close_store_on_close
         self._use_zarr_fill_value_as_mask = use_zarr_fill_value_as_mask
         self._cache_members: bool = cache_members
@@ -1287,6 +1290,10 @@ class ZarrStore(AbstractWritableDataStore):
                     attrs=encoded_attrs,
                 )
 
+            writer.lock = self._write_lock
+            if getattr(zarr_array, "shards", None):
+                writer.lock = self._write_lock or threading.Lock()
+                self._write_lock = writer.lock
             writer.add(v.data, zarr_array, region)
 
     def sync(self) -> None:
