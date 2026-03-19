@@ -691,3 +691,15 @@ def test_decode_cf_variables_decode_timedelta_warning() -> None:
 
     with pytest.warns(FutureWarning, match="decode_timedelta"):
         conventions.decode_cf_variables(variables, {})
+
+
+def test_decode_cf_variables_decode_timedelta_warning_multiple_vars() -> None:
+    """Only one FutureWarning should be emitted even with multiple timedelta variables."""
+    variables = {
+        "a": Variable(["time"], [1, 2], attrs={"units": "seconds"}),
+        "b": Variable(["time"], [3, 4], attrs={"units": "hours"}),
+    }
+
+    with pytest.warns(FutureWarning, match="decode_timedelta") as record:
+        conventions.decode_cf_variables(variables, {})
+    assert len(record) == 1

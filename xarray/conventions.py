@@ -370,7 +370,7 @@ def decode_cf_variables(
     """
     # Only emit one instance of the decode_timedelta default change
     # FutureWarning. This can be removed once this change is made.
-    warnings.filterwarnings("once", "decode_timedelta", FutureWarning)
+    warnings.filterwarnings("once", "In a future version", FutureWarning)
 
     dimensions_used_by = defaultdict(list)
     for v in variables.values():
