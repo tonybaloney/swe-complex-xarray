@@ -675,7 +675,9 @@ class Numpy2StringDTypeCoder(VariableCoder):
 
     def decode(self, variable: Variable, name: T_Name = None) -> Variable:
         if variable.dtype.kind == "T":
-            return variable.astype(object)
+            out = variable.astype(object)
+            out.encoding = variable.encoding
+            return out
         else:
             return variable
 

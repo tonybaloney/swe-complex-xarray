@@ -9,7 +9,13 @@ import pytest
 import xarray as xr
 from xarray.coding import variables
 from xarray.conventions import decode_cf_variable, encode_cf_variable
-from xarray.tests import assert_allclose, assert_equal, assert_identical, requires_dask
+from xarray.tests import (
+    assert_allclose,
+    assert_equal,
+    assert_identical,
+    requires_dask,
+    requires_numpy_2,
+)
 
 with suppress(ImportError):
     import dask.array as da
@@ -147,3 +153,16 @@ def test_decode_signed_from_unsigned(bits) -> None:
     decoded = coder.decode(encoded)
     assert decoded.dtype == signed_dtype
     assert decoded.values == original_values
+
+
+@requires_numpy_2
+def test_Numpy2StringDTypeCoder_preserves_encoding() -> None:
+    original = xr.Variable(
+        ("x",),
+        np.array(["a", "b", "c"], dtype="T"),
+        encoding={"chunks": (2,), "preferred_chunks": {"x": 2}},
+    )
+    coder = variables.Numpy2StringDTypeCoder()
+    decoded = coder.decode(original)
+    assert decoded.dtype == np.dtype(object)
+    assert decoded.encoding == original.encoding
