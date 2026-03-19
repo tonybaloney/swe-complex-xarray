@@ -960,3 +960,63 @@ class TestMergeDataTree:
             ),
         ):
             xr.merge(trees, fill_value=None)
+
+
+class TestMergeSymbolicArrays:
+    """Test that non-index coordinates with symbolic arrays (e.g. JAX tracers)
+    are preserved during merge/arithmetic operations rather than being silently
+    dropped when equality comparison raises TypeError."""
+
+    @staticmethod
+    def _make_symbolic_array(data):
+        """Create an array whose comparisons raise TypeError on bool conversion,
+        simulating JAX tracer behavior (TracerBoolConversionError)."""
+
+        class SymbolicFlagArray(np.ndarray):
+            def __bool__(self):
+                raise TypeError("Symbolic value cannot be converted to bool")
+
+            def all(self, *args, **kwargs):
+                return super().all(*args, **kwargs).view(SymbolicFlagArray)
+
+        class SymbolicArray(np.ndarray):
+            def __eq__(self, other):
+                return super().__eq__(other).view(SymbolicFlagArray)
+
+        return np.asarray(data).view(SymbolicArray)
+
+    def test_dataarray_arithmetic_preserves_symbolic_coords(self):
+        """Non-index coordinates should be preserved when bool conversion
+        of comparison result raises TypeError (as with JAX tracers)."""
+        coord = self._make_symbolic_array([1, 2, 3])
+        a = xr.DataArray(
+            data=np.ones(3), dims=["x"], coords={"foo": ("x", coord)}
+        )
+        b = xr.DataArray(
+            data=np.ones(3), dims=["x"], coords={"foo": ("x", coord)}
+        )
+        result = a + b
+        assert "foo" in result.coords
+
+    def test_array_equiv_returns_none_for_symbolic(self):
+        """array_equiv should return None when bool conversion raises TypeError."""
+        from xarray.core.duck_array_ops import array_equiv
+
+        a = self._make_symbolic_array([1, 2, 3])
+        b = self._make_symbolic_array([1, 2, 3])
+        assert array_equiv(a, b) is None
+
+    def test_merge_minimal_preserves_uncertain_coords(self):
+        """With compat='minimal', coordinates that can't be compared should
+        be preserved (not dropped)."""
+        coord = self._make_symbolic_array([10, 20, 30])
+        ds1 = xr.Dataset(
+            {"a": ("x", [1, 2, 3])},
+            coords={"foo": ("x", coord)},
+        )
+        ds2 = xr.Dataset(
+            {"b": ("x", [4, 5, 6])},
+            coords={"foo": ("x", coord)},
+        )
+        result = xr.merge([ds1, ds2], compat="minimal")
+        assert "foo" in result.coords

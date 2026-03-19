@@ -331,6 +331,18 @@ def lazy_array_equiv(arr1, arr2):
     return None
 
 
+def _as_bool_or_none(flag_array):
+    """Convert a flag array to bool, returning None if conversion fails.
+
+    Returns None instead of raising TypeError to indicate that the comparison
+    result is indeterminate (e.g. for symbolic arrays like JAX tracers).
+    """
+    try:
+        return bool(array_all(flag_array))
+    except TypeError:
+        return None
+
+
 def allclose_or_equiv(arr1, arr2, rtol=1e-5, atol=1e-8):
     """Like np.allclose, but also allows values to be NaN in both arrays"""
     arr1 = asarray(arr1)
@@ -340,8 +352,8 @@ def allclose_or_equiv(arr1, arr2, rtol=1e-5, atol=1e-8):
     if lazy_equiv is None:
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", r"All-NaN (slice|axis) encountered")
-            return bool(
-                array_all(isclose(arr1, arr2, rtol=rtol, atol=atol, equal_nan=True))
+            return _as_bool_or_none(
+                isclose(arr1, arr2, rtol=rtol, atol=atol, equal_nan=True)
             )
     else:
         return lazy_equiv
@@ -355,8 +367,9 @@ def array_equiv(arr1, arr2):
     if lazy_equiv is None:
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", "In the future, 'NAT == x'")
-            flag_array = (arr1 == arr2) | (isnull(arr1) & isnull(arr2))
-            return bool(array_all(flag_array))
+            return _as_bool_or_none(
+                (arr1 == arr2) | (isnull(arr1) & isnull(arr2))
+            )
     else:
         return lazy_equiv
 
@@ -371,8 +384,9 @@ def array_notnull_equiv(arr1, arr2):
     if lazy_equiv is None:
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", "In the future, 'NAT == x'")
-            flag_array = (arr1 == arr2) | isnull(arr1) | isnull(arr2)
-            return bool(array_all(flag_array))
+            return _as_bool_or_none(
+                (arr1 == arr2) | isnull(arr1) | isnull(arr2)
+            )
     else:
         return lazy_equiv
 
