@@ -311,6 +311,13 @@ class TestLazyArray:
         else:
             assert actual == expected
 
+    def test_normalized_negative_step_slice_decomposes(self) -> None:
+        normalized = indexing.normalize_indexer(slice(-1, None, -1), 8)
+        slice1, slice2 = indexing._decompose_slice(normalized, 8)
+        expected = np.arange(8)[normalized]
+        actual = np.arange(8)[slice1][slice2]
+        assert_array_equal(expected, actual)
+
     def test_slice_slice(self) -> None:
         arr = ReturnItem()
         for size in [100, 99]:
@@ -807,9 +814,16 @@ def get_indexers(
     raise ValueError(f"Unknown mode: {mode}")
 
 
-@pytest.mark.parametrize("size", [100, 99])
+@pytest.mark.parametrize("size", [100, 99, 8])
 @pytest.mark.parametrize(
-    "sl", [slice(1, -1, 1), slice(None, -1, 2), slice(-1, 1, -1), slice(-1, 1, -2)]
+    "sl",
+    [
+        slice(1, -1, 1),
+        slice(None, -1, 2),
+        slice(-1, 1, -1),
+        slice(-1, 1, -2),
+        slice(7, -1, -1),
+    ],
 )
 def test_decompose_slice(size, sl) -> None:
     x = np.arange(size)

@@ -1224,6 +1224,9 @@ def _decompose_slice(key: slice, size: int) -> tuple[slice, slice]:
         # If key already has a positive step, use it as is in the backend
         return key, slice(None)
     else:
+        if stop >= start:
+            return slice(0, 0), slice(None, None, -1)
+
         # determine stop precisely for step > 1 case
         # Use the range object to do the calculation
         # e.g. [98:2:-2] -> [98:3:-2]
