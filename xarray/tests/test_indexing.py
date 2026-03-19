@@ -300,6 +300,8 @@ class TestLazyArray:
             (-1, 3, 2),
             (slice(None), 4, slice(0, 4, 1)),
             (slice(1, -3), 7, slice(1, 4, 1)),
+            (slice(-1, None, -1), 8, slice(7, None, -1)),
+            (slice(-10, None, -1), 8, slice(0, None, -1)),
             (np.array([-1, 3, -2]), 5, np.array([4, 3, 3])),
         ),
     )
@@ -814,6 +816,25 @@ def get_indexers(
 def test_decompose_slice(size, sl) -> None:
     x = np.arange(size)
     slice1, slice2 = indexing._decompose_slice(sl, size)
+    expected = x[sl]
+    actual = x[slice1][slice2]
+    assert_array_equal(expected, actual)
+
+
+@pytest.mark.parametrize("size", [8, 9])
+@pytest.mark.parametrize(
+    "sl",
+    [
+        slice(-1, None, -1),
+        slice(-1, None, -2),
+        slice(None, None, -1),
+        slice(-3, None, -1),
+    ],
+)
+def test_decompose_slice_with_normalized_indexer(size, sl) -> None:
+    x = np.arange(size)
+    normalized = indexing.normalize_indexer(sl, size)
+    slice1, slice2 = indexing._decompose_slice(normalized, size)
     expected = x[sl]
     actual = x[slice1][slice2]
     assert_array_equal(expected, actual)

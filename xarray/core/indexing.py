@@ -270,7 +270,11 @@ def normalize_slice(sl: slice, size: int) -> slice:
     >>> normalize_slice(slice(0, -1), 10)
     slice(0, 9, 1)
     """
-    return slice(*sl.indices(size))
+    start, stop, step = sl.indices(size)
+    # When step is negative and stop is -1, it means "go all the way to the
+    # beginning" (include index 0). Preserve this as None so it isn't
+    # reinterpreted as the last index when wrapped in a new slice.
+    return slice(start, stop if stop >= 0 else None, step)
 
 
 def _expand_slice(slice_: slice, size: int) -> np.ndarray[Any, np.dtype[np.integer]]:
@@ -285,7 +289,7 @@ def _expand_slice(slice_: slice, size: int) -> np.ndarray[Any, np.dtype[np.integ
     array([0, 1, 2, 3, 4, 5, 6, 7, 8])
     """
     sl = normalize_slice(slice_, size)
-    return np.arange(sl.start, sl.stop, sl.step)
+    return np.arange(*sl.indices(size))
 
 
 def slice_slice(old_slice: slice, applied_slice: slice, size: int) -> slice:
@@ -295,24 +299,26 @@ def slice_slice(old_slice: slice, applied_slice: slice, size: int) -> slice:
     """
     old_slice = normalize_slice(old_slice, size)
 
-    size_after_old_slice = len(range(old_slice.start, old_slice.stop, old_slice.step))
+    old_start, old_stop, old_step = old_slice.indices(size)
+    size_after_old_slice = len(range(old_start, old_stop, old_step))
     if size_after_old_slice == 0:
         # nothing left after applying first slice
         return slice(0)
 
     applied_slice = normalize_slice(applied_slice, size_after_old_slice)
+    app_start, app_stop, app_step = applied_slice.indices(size_after_old_slice)
 
-    start = old_slice.start + applied_slice.start * old_slice.step
+    start = old_start + app_start * old_step
     if start < 0:
         # nothing left after applying second slice
         # (can only happen for old_slice.step < 0, e.g. [10::-1], [20:])
         return slice(0)
 
-    stop = old_slice.start + applied_slice.stop * old_slice.step
+    stop = old_start + app_stop * old_step
     if stop < 0:
         stop = None
 
-    step = old_slice.step * applied_slice.step
+    step = old_step * app_step
 
     return slice(start, stop, step)
 
