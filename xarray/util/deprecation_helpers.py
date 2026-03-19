@@ -186,20 +186,18 @@ class CombineKwargDefault:
         return normalize_token((type(self), self._value))
 
     def warning_message(self, message: str, recommend_set_options: bool = True) -> str:
+        recommendation = (
+            f" The recommendation is to set {self._name} explicitly for this case."
+        )
         if recommend_set_options:
             recommendation = (
-                " To opt in to new defaults and get rid of these warnings now "
-                "use `set_options(use_new_combine_kwarg_defaults=True) or "
-                f"set {self._name} explicitly."
-            )
-        else:
-            recommendation = (
-                f" The recommendation is to set {self._name} explicitly for this case."
+                recommendation
+                + " Use `set_options(use_new_combine_kwarg_defaults=False)` to keep the previous default."
             )
 
         return (
-            f"In a future version of xarray the default value for {self._name} will "
-            f"change from {self._name}={self._old!r} to {self._name}={self._new!r}. "
+            f"The default value for {self._name} is {self._new!r}. "
+            f"Previously the default was {self._old!r}."
             + message
             + recommendation
         )

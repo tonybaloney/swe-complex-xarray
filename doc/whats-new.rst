@@ -42,6 +42,11 @@ New Features
 Breaking Changes
 ~~~~~~~~~~~~~~~~
 
+- Combine operations now use the new kwarg defaults by default. This changes the implicit
+  values of ``data_vars``, ``coords``, ``compat``, and ``join`` for :py:func:`concat`,
+  :py:func:`merge`, and :py:func:`open_mfdataset`. Use
+  ``set_options(use_new_combine_kwarg_defaults=False)`` or set those kwargs explicitly to
+  keep the previous behavior (:issue:`8778`).
 - Change the default value for ``chunk`` in ``open_zarr`` to ``_default`` and remove special mapping of ``"auto"``
   to ``{}`` or ``None`` in ``open_zarr``. If ``chunks`` is not set, the default behavior is the same as before.
   Explicitly setting ``chunks="auto"`` will match the behavior of ``chunks="auto"`` in
