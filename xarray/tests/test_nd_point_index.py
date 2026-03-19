@@ -1,13 +1,26 @@
+import sys
+
 import numpy as np
 import pytest
 
 import xarray as xr
 from xarray.indexes import NDPointIndex
-from xarray.tests import assert_identical
-
-pytest.importorskip("scipy")
+from xarray.tests import assert_identical, requires_scipy
 
 
+def test_tree_index_requires_scipy(monkeypatch) -> None:
+    xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
+    ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)})
+
+    monkeypatch.delitem(sys.modules, "scipy", raising=False)
+    monkeypatch.delitem(sys.modules, "scipy.spatial", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [])
+
+    with pytest.raises(ImportError, match="The scipy package is required"):
+        ds.set_xindex(("xx", "yy"), NDPointIndex)
+
+
+@requires_scipy
 def test_tree_index_init() -> None:
     from xarray.indexes.nd_point_index import ScipyKDTreeAdapter
 
@@ -26,6 +39,7 @@ def test_tree_index_init() -> None:
     assert ds_indexed1.xindexes["xx"].equals(ds_indexed2.xindexes["yy"])
 
 
+@requires_scipy
 def test_tree_index_init_errors() -> None:
     xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
     ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)})
@@ -39,6 +53,7 @@ def test_tree_index_init_errors() -> None:
         ds2.set_xindex(("xx", "yy"), NDPointIndex)
 
 
+@requires_scipy
 def test_tree_index_sel() -> None:
     xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
     ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)}).set_xindex(
@@ -112,6 +127,7 @@ def test_tree_index_sel() -> None:
     assert_identical(actual, expected)
 
 
+@requires_scipy
 def test_tree_index_sel_errors() -> None:
     xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
     ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)}).set_xindex(
@@ -137,6 +153,7 @@ def test_tree_index_sel_errors() -> None:
         )
 
 
+@requires_scipy
 def test_tree_index_equals() -> None:
     xx1, yy1 = np.meshgrid([1.0, 2.0], [3.0, 4.0])
     ds1 = xr.Dataset(
@@ -157,6 +174,7 @@ def test_tree_index_equals() -> None:
     assert not ds1.xindexes["xx"].equals(ds3.xindexes["xx"])
 
 
+@requires_scipy
 def test_tree_index_rename() -> None:
     xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
     ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)}).set_xindex(

@@ -9,7 +9,7 @@ import numpy as np
 from xarray.core.dataarray import DataArray
 from xarray.core.indexes import Index
 from xarray.core.indexing import IndexSelResult
-from xarray.core.utils import is_scalar
+from xarray.core.utils import attempt_import, is_scalar
 from xarray.core.variable import Variable
 from xarray.structure.alignment import broadcast
 
@@ -75,9 +75,9 @@ class ScipyKDTreeAdapter(TreeAdapter):
     _kdtree: KDTree
 
     def __init__(self, points: np.ndarray, options: Mapping[str, Any]):
-        from scipy.spatial import KDTree
+        scipy_spatial = attempt_import("scipy.spatial")
 
-        self._kdtree = KDTree(points, **options)
+        self._kdtree = scipy_spatial.KDTree(points, **options)
 
     def query(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         return self._kdtree.query(points)  # type: ignore[return-value,unused-ignore]
