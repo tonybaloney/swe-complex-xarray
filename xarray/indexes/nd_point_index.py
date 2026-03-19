@@ -75,7 +75,13 @@ class ScipyKDTreeAdapter(TreeAdapter):
     _kdtree: KDTree
 
     def __init__(self, points: np.ndarray, options: Mapping[str, Any]):
-        from scipy.spatial import KDTree
+        try:
+            from scipy.spatial import KDTree
+        except ImportError as e:
+            raise ImportError(
+                "scipy is required to use NDPointIndex with ScipyKDTreeAdapter. "
+                "Install it via: python -m pip install scipy"
+            ) from e
 
         self._kdtree = KDTree(points, **options)
 

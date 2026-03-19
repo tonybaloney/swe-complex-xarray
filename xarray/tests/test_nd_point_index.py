@@ -3,7 +3,15 @@ import pytest
 
 import xarray as xr
 from xarray.indexes import NDPointIndex
+from xarray.indexes.nd_point_index import ScipyKDTreeAdapter
 from xarray.tests import assert_identical
+
+
+def test_scipy_kdtree_adapter_import_error(monkeypatch) -> None:
+    monkeypatch.setitem(__import__("sys").modules, "scipy.spatial", None)
+    with pytest.raises(ImportError, match="scipy is required to use NDPointIndex"):
+        ScipyKDTreeAdapter(np.array([[0.0, 0.0]]), options={})
+
 
 pytest.importorskip("scipy")
 
