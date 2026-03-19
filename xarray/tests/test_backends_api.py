@@ -152,6 +152,13 @@ def test_multiindex() -> None:
     assert_identical(dataset, loaded)
 
 
+def test_open_dataset_missing_local_file() -> None:
+    missing_path = "definitely-missing-file.nc"
+
+    with pytest.raises(FileNotFoundError, match=re.escape(missing_path)):
+        xr.open_dataset(missing_path)
+
+
 class PassThroughBackendEntrypoint(xr.backends.BackendEntrypoint):
     """Access an object passed to the `open_dataset` method."""
 

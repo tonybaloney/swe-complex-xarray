@@ -584,7 +584,10 @@ def open_dataset(
     if backend_kwargs is not None:
         kwargs.update(backend_kwargs)
 
-    if engine is None:
+    if engine is None and isinstance(filename_or_obj, str | os.PathLike):
+        path = os.path.abspath(os.path.expanduser(os.fspath(filename_or_obj)))
+        if not is_remote_uri(path) and not os.path.exists(path):
+            raise FileNotFoundError(f"No such file or directory: {path!r}")
         engine = plugins.guess_engine(filename_or_obj)
 
     if from_array_kwargs is None:
