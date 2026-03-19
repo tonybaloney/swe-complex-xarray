@@ -4908,8 +4908,10 @@ class TestDataArray:
         param_names = ["a"]
         params, func_args = _get_func_args(np.power, param_names)
         assert params == param_names
-        with pytest.raises(ValueError):
-            _get_func_args(np.power, [])
+
+        params, func_args = _get_func_args(np.power, [])
+        assert params == ["x2", "out", "where", "casting", "order", "dtype", "subok", "signature"]
+        assert list(func_args) == ["x1", "x2", "out", "where", "casting", "order", "dtype", "subok", "signature"]
 
     @requires_scipy
     @pytest.mark.parametrize("use_dask", [True, False])

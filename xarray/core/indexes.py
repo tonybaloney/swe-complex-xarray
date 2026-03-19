@@ -781,7 +781,7 @@ class PandasIndex(Index):
             if len(indexes_coord_dtypes) == 1:
                 coord_dtype = next(iter(indexes_coord_dtypes))
             else:
-                coord_dtype = np.result_type(*indexes_coord_dtypes)
+                coord_dtype = utils.get_valid_numpy_dtype(new_pd_index)
 
         return cls(new_pd_index, dim=dim, coord_dtype=coord_dtype)
 

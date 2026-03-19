@@ -213,11 +213,10 @@ def maybe_coerce_to_str(index, original_coords):
 
     try:
         result_type = dtypes.result_type(*original_coords)
-    except TypeError:
-        pass
-    else:
         if result_type.kind in "SU":
             index = np.asarray(index, dtype=result_type.type)
+    except (TypeError, ValueError):
+        pass
 
     return index
 
