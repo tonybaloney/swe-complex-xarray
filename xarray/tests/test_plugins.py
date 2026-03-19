@@ -188,7 +188,8 @@ def test_build_engines_sorted() -> None:
     "xarray.backends.plugins.list_engines",
     mock.MagicMock(return_value={"dummy": DummyBackendEntrypointArgs()}),
 )
-def test_no_matching_engine_found() -> None:
+@mock.patch("xarray.backends.plugins.os.path.exists", return_value=True)
+def test_no_matching_engine_found(_mock_exists) -> None:
     with pytest.raises(ValueError, match=r"did not find a match in any"):
         plugins.guess_engine("not-valid")
 
@@ -200,12 +201,18 @@ def test_no_matching_engine_found() -> None:
     "xarray.backends.plugins.list_engines",
     mock.MagicMock(return_value={}),
 )
-def test_engines_not_installed() -> None:
+@mock.patch("xarray.backends.plugins.os.path.exists", return_value=True)
+def test_engines_not_installed(_mock_exists) -> None:
     with pytest.raises(ValueError, match=r"xarray is unable to open"):
         plugins.guess_engine("not-valid")
 
     with pytest.raises(ValueError, match=r"found the following matches with the input"):
         plugins.guess_engine("foo.nc")
+
+
+def test_guess_engine_nonexistent_file() -> None:
+    with pytest.raises(FileNotFoundError, match=r"No such file or directory"):
+        plugins.guess_engine("nonexistent_file.nc")
 
 
 @pytest.mark.parametrize("engine", common.BACKEND_ENTRYPOINTS.keys())
