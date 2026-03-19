@@ -7236,6 +7236,22 @@ class TestDataset:
         actual = ds.sortby(["x", "y"], ascending=False)
         assert_equal(actual, ds)
 
+    def test_sortby_descending_with_nan(self) -> None:
+        # GH11118 - sortby descending should keep NaN at the end
+        da = DataArray(
+            [3, np.nan, 4, 2, np.nan],
+            {"label": ["a", "b", "c", "d", "e"]},
+        )
+        ds = da.to_dataset(name="A")
+
+        actual = ds.sortby(da, ascending=False)
+        np.testing.assert_array_equal(actual["A"].values[:3], [4.0, 3.0, 2.0])
+        assert np.all(np.isnan(actual["A"].values[3:]))
+
+        actual_asc = ds.sortby(da, ascending=True)
+        np.testing.assert_array_equal(actual_asc["A"].values[:3], [2.0, 3.0, 4.0])
+        assert np.all(np.isnan(actual_asc["A"].values[3:]))
+
     def test_attribute_access(self) -> None:
         ds = create_test_data(seed=1)
         for key in ["var1", "var2", "var3", "time", "dim1", "dim2", "dim3", "numbers"]:
