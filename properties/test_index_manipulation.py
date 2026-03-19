@@ -32,7 +32,14 @@ index_variables = st.builds(
     data=npst.arrays(
         dtype=xrst.pandas_index_dtypes(),
         shape=npst.array_shapes(min_dims=1, max_dims=1),
-        elements=dict(allow_nan=False, allow_infinity=False, allow_subnormal=False),
+        elements=dict(
+            allow_nan=False,
+            allow_infinity=False,
+            allow_subnormal=False,
+            # Exclude surrogate characters (category 'Cs') which are invalid
+            # in UTF-8 and cause errors with pyarrow-backed pandas strings
+            alphabet=st.characters(exclude_categories=("Cs",)),
+        ),
         unique=True,
     ),
     dims=DIM_NAME,
