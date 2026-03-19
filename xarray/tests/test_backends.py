@@ -2870,6 +2870,44 @@ class ZarrBase(CFEncodedBase):
                     pass
 
     @requires_dask
+    def test_shard_encoding_with_dask(self) -> None:
+        # Regression test: when shards span multiple dask chunks,
+        # safe_chunks must validate against shard boundaries to prevent
+        # concurrent writes to the same shard file (GH#11117).
+        if has_zarr_v3 and zarr.config.config["default_zarr_format"] == 3:
+            ds = xr.DataArray(
+                np.arange(12), dims="x", name="var1"
+            ).to_dataset()
+            ds_chunked = ds.chunk({"x": 4})
+
+            # shards == dask chunks: should work fine
+            ds_chunked["var1"].encoding.update(
+                {"chunks": (2,), "shards": (4,)}
+            )
+            with self.roundtrip(ds_chunked) as actual:
+                assert_identical(ds, actual)
+
+            # shards span multiple dask chunks: should raise with safe_chunks
+            ds_chunked["var1"].encoding.update(
+                {"chunks": (4,), "shards": (8,)}
+            )
+            with pytest.raises(ValueError, match=r"would overlap"):
+                with self.roundtrip(ds_chunked) as actual:
+                    pass
+
+            # safe_chunks=False bypasses the check
+            with self.roundtrip(
+                ds_chunked, save_kwargs={"safe_chunks": False}
+            ) as actual:
+                pass
+
+            # align_chunks=True automatically rechunks to shard boundaries
+            with self.roundtrip(
+                ds_chunked, save_kwargs={"align_chunks": True}
+            ) as actual:
+                assert_identical(ds, actual)
+
+    @requires_dask
     @pytest.mark.skipif(
         ON_WINDOWS,
         reason="Very flaky on Windows CI. Can re-enable assuming it starts consistently passing.",
