@@ -188,24 +188,46 @@ def test_build_engines_sorted() -> None:
     "xarray.backends.plugins.list_engines",
     mock.MagicMock(return_value={"dummy": DummyBackendEntrypointArgs()}),
 )
-def test_no_matching_engine_found() -> None:
+def test_no_matching_engine_found(tmp_path) -> None:
+    not_valid = tmp_path / "not-valid"
+    not_valid.touch()
+    foo_nc = tmp_path / "foo.nc"
+    foo_nc.write_bytes(b"CDF")
+
     with pytest.raises(ValueError, match=r"did not find a match in any"):
-        plugins.guess_engine("not-valid")
+        plugins.guess_engine(str(not_valid))
 
     with pytest.raises(ValueError, match=r"found the following matches with the input"):
-        plugins.guess_engine("foo.nc")
+        plugins.guess_engine(str(foo_nc))
 
 
 @mock.patch(
     "xarray.backends.plugins.list_engines",
     mock.MagicMock(return_value={}),
 )
-def test_engines_not_installed() -> None:
+def test_engines_not_installed(tmp_path) -> None:
+    not_valid = tmp_path / "not-valid"
+    not_valid.touch()
+    foo_nc = tmp_path / "foo.nc"
+    foo_nc.write_bytes(b"CDF")
+
     with pytest.raises(ValueError, match=r"xarray is unable to open"):
-        plugins.guess_engine("not-valid")
+        plugins.guess_engine(str(not_valid))
 
     with pytest.raises(ValueError, match=r"found the following matches with the input"):
-        plugins.guess_engine("foo.nc")
+        plugins.guess_engine(str(foo_nc))
+
+
+def test_guess_engine_nonexistent_file() -> None:
+    with pytest.raises(FileNotFoundError, match=r"No such file or directory"):
+        plugins.guess_engine("nonexistent_file.nc")
+
+
+def test_guess_engine_nonexistent_pathlib(tmp_path) -> None:
+    from pathlib import Path
+
+    with pytest.raises(FileNotFoundError, match=r"No such file or directory"):
+        plugins.guess_engine(tmp_path / "nonexistent.nc")
 
 
 @pytest.mark.parametrize("engine", common.BACKEND_ENTRYPOINTS.keys())
