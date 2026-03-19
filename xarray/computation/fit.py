@@ -36,6 +36,8 @@ def _get_func_args(func, param_names):
     """
     func_args: Union[dict[str, Parameter], MappingProxyType[str, Parameter]]
     try:
+        if isinstance(func, np.ufunc):
+            raise ValueError("numpy ufuncs require param_names")
         func_args = inspect.signature(func).parameters
     except ValueError as err:
         func_args = {}  # type: ignore[assignment,unused-ignore]

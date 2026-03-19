@@ -2648,10 +2648,10 @@ def test_complex_number_reduce(compute_backend):
 
 def test_fix() -> None:
     val = 3.0
-    val_fixed = np.fix(val)
+    val_fixed = np.trunc(val)
 
     da = xr.DataArray([val])
     expected = xr.DataArray([val_fixed])
 
-    actual = np.fix(da)
+    actual = np.trunc(da)
     assert_identical(expected, actual)
