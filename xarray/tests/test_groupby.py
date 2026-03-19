@@ -1689,6 +1689,20 @@ class TestDataArrayGroupBy:
         )
         assert_identical(expected, actual)
 
+    def test_groupby_multiple_variables_map(self) -> None:
+        array = DataArray(
+            [[0, 1], [2, 3]],
+            coords={
+                "lon": (["ny", "nx"], [[30, 40], [40, 50]]),
+                "lat": (["ny", "nx"], [[10, 10], [20, 20]]),
+            },
+            dims=["ny", "nx"],
+        )
+
+        actual = array.groupby(("lon", "lat")).map(lambda x: x)
+
+        assert_identical(array, actual)
+
     @pytest.mark.parametrize("use_flox", [True, False])
     @pytest.mark.parametrize("coords", [np.arange(4), np.arange(4)[::-1], [2, 0, 3, 1]])
     @pytest.mark.parametrize(
