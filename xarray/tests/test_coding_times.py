@@ -1870,7 +1870,7 @@ def test_decode_timedelta_via_units(
     if warns:
         with pytest.warns(
             FutureWarning,
-            match="xarray will not decode the variable 'foo' into a timedelta64 dtype",
+            match="xarray will not decode variables into a timedelta64 dtype",
         ):
             decoded = conventions.decode_cf_variable(
                 "foo",

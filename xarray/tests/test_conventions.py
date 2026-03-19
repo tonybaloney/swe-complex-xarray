@@ -686,8 +686,29 @@ def test_decode_cf_variables_decode_timedelta_warning() -> None:
     variables = {"a": v}
 
     with warnings.catch_warnings():
-        warnings.filterwarnings("error", "decode_timedelta", FutureWarning)
+        warnings.filterwarnings(
+            "error",
+            "In a future version, xarray will not decode",
+            FutureWarning,
+        )
         conventions.decode_cf_variables(variables, {}, decode_timedelta=True)
 
     with pytest.warns(FutureWarning, match="decode_timedelta"):
         conventions.decode_cf_variables(variables, {})
+
+
+def test_decode_cf_variables_decode_timedelta_warning_only_once() -> None:
+    v1 = Variable(["time"], [1, 2], attrs={"units": "seconds"})
+    v2 = Variable(["time"], [3, 4], attrs={"units": "hours"})
+    variables = {"a": v1, "b": v2}
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.filterwarnings(
+            "always",
+            "In a future version, xarray will not decode",
+            FutureWarning,
+        )
+        conventions.decode_cf_variables(variables, {})
+
+    timedelta_warnings = [w for w in caught if issubclass(w.category, FutureWarning)]
+    assert len(timedelta_warnings) == 1

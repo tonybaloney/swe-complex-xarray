@@ -370,7 +370,11 @@ def decode_cf_variables(
     """
     # Only emit one instance of the decode_timedelta default change
     # FutureWarning. This can be removed once this change is made.
-    warnings.filterwarnings("once", "decode_timedelta", FutureWarning)
+    # Note: warnings.filterwarnings uses re.match (anchored at start), so the
+    # pattern must match the beginning of the message.
+    warnings.filterwarnings(
+        "once", "In a future version, xarray will not decode", FutureWarning
+    )
 
     dimensions_used_by = defaultdict(list)
     for v in variables.values():
