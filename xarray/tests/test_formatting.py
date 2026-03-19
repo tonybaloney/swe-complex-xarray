@@ -925,6 +925,18 @@ Attributes: ({n_attr})"""
         assert actual == expected
 
 
+def test_coords_repr_groups_non_dimension_coords_with_dimension() -> None:
+    ds = xr.Dataset(
+        {"data": (("a", "b", "c"), np.zeros((3, 3, 3)))},
+        coords={"a": [0, 1, 2], "b": [0, 1, 2], "c": [3, 2, 1]},
+    ).assign_coords(a_1=("a", [5, 6, 7]), b_1=("b", [5, 6, 7]), c_1=("c", [5, 6, 7]))
+
+    summary = formatting.coords_repr(ds.coords).split("\n")
+    coord_rows = [line.split()[1] for line in summary[1:]]
+
+    assert coord_rows == ["a", "a_1", "b", "b_1", "c", "c_1"]
+
+
 def test__mapping_repr_recursive() -> None:
     # GH:issue:7111
 
