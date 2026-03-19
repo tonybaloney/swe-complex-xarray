@@ -8130,7 +8130,15 @@ class Dataset(
         indices = {}
         for key, arrays in vars_by_dim.items():
             order = np.lexsort(tuple(reversed(arrays)))
-            indices[key] = order if ascending else order[::-1]
+            if not ascending:
+                # Reversing would move NaN to the beginning. Keep NaN at the
+                # end by only reversing the non-NaN portion of the order.
+                is_nan = np.any([pd.isnull(np.asarray(a)) for a in arrays], axis=0)
+                nan_in_sorted = is_nan[order]
+                order = np.concatenate(
+                    [order[~nan_in_sorted][::-1], order[nan_in_sorted]]
+                )
+            indices[key] = order
         return aligned_self.isel(indices)
 
     def quantile(
