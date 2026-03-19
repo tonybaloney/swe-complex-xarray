@@ -1,9 +1,31 @@
+from unittest.mock import patch
+
 import numpy as np
 import pytest
 
 import xarray as xr
 from xarray.indexes import NDPointIndex
 from xarray.tests import assert_identical
+
+
+def test_scipy_not_installed() -> None:
+    """NDPointIndex should raise an informative ImportError when scipy is missing."""
+    import builtins
+
+    real_import = builtins.__import__
+
+    def mocked_import(name, *args, **kwargs):
+        if name == "scipy.spatial" or name.startswith("scipy"):
+            raise ImportError("No module named 'scipy'")
+        return real_import(name, *args, **kwargs)
+
+    xx, yy = np.meshgrid([1.0, 2.0], [3.0, 4.0])
+    ds = xr.Dataset(coords={"xx": (("y", "x"), xx), "yy": (("y", "x"), yy)})
+
+    with patch("builtins.__import__", side_effect=mocked_import):
+        with pytest.raises(ImportError, match="scipy is required to use NDPointIndex"):
+            ds.set_xindex(("xx", "yy"), NDPointIndex)
+
 
 pytest.importorskip("scipy")
 
