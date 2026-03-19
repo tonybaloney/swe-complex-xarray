@@ -156,6 +156,25 @@ def test_multi_index_groupby_sum() -> None:
     assert_equal(expected, actual)
 
 
+def test_multi_variable_groupby_map() -> None:
+    """Regression test for GH11005: map with multi-variable groupby."""
+    d = xr.DataArray(
+        [[0, 1], [2, 3]],
+        coords={
+            "lon": (["ny", "nx"], [[30, 40], [40, 50]]),
+            "lat": (["ny", "nx"], [[10, 10], [20, 20]]),
+        },
+        dims=["ny", "nx"],
+    )
+    result = d.groupby(("lon", "lat")).map(lambda x: x)
+    assert_identical(result, d)
+
+    # Also test with Dataset
+    ds = d.to_dataset(name="data")
+    result_ds = ds.groupby(("lon", "lat")).map(lambda x: x)
+    assert_identical(result_ds, ds)
+
+
 @requires_pandas_ge_2_2
 def test_multi_index_propagation() -> None:
     # regression test for GH9648
